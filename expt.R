@@ -347,6 +347,10 @@ for (.a in c("lp05c", "lp05sd1", "lp05csd1", "lp05p50sd1", "lp05a"))
 .climArm("EscapeTerm", FS_ESCAPE_YEAR_CLIMATE = "CMDsm")
 .climArm("EscapeTermLogistic", base = "EscapeTerm", FS_YEAR_CLIMATE_SHAPE = "logistic")
 .climArm("EscapeTermLogisticClimW", base = "EscapeTermLogistic", FS_YEAR_CLIMATE_WEIGHTS = "climate")
+## 2026-11-30 (Eliot): the ignition spatial field (ignitionFit#65, ignitionPredict#51) scored like the other arms.
+## ClimBaseline's spread ledger copied on Drive to this suffix, so only ignition and escape refit (FS_RF_DOFIT NA).
+.climArm("IgnitionSpatialField", FS_IGNITION_SPATIAL_FIELD = "twoStage", FS_RF_DOFIT = "NA")
+.trials[["IgnitionSpatialField"]][["ledger"]] <- "_IgnitionSpatialField_20261130"
 .varPart <- c(None = "none", Clim = "climate", Fuel = "fuel")
 for (.n in names(.varPart))
   .trials[[paste0("VarPart", .n)]] <- c(ledger = paste0("_VarPart", .n, "_20261125"),
@@ -441,6 +445,7 @@ for (.n in names(.varPart))
                         ## the hindcast rebuilds inputs and checks the stored fits against these settings, so it needs the fit's values
                         spreadClimateCurve = if (nzchar(.ev("FS_SPREAD_CLIMATE_CURVE"))) .ev("FS_SPREAD_CLIMATE_CURVE"), # same value as the fit
                         ignitionYearClimate = if (nzchar(.ev("FS_IGNITION_YEAR_CLIMATE"))) .ev("FS_IGNITION_YEAR_CLIMATE"), # same value as the fit
+                        ignitionSpatialField = if (nzchar(.ev("FS_IGNITION_SPATIAL_FIELD"))) .ev("FS_IGNITION_SPATIAL_FIELD"), # unset: the module default ("none"); "twoStage": a smooth spatial field on top of the ignition fit (ignitionFit#65); hindcasts need the same value, or the stored fit is refit
                         escapeYearClimate = if (nzchar(.ev("FS_ESCAPE_YEAR_CLIMATE"))) .ev("FS_ESCAPE_YEAR_CLIMATE"), # same value as the fit
                         yearClimateShape = if (nzchar(.ev("FS_YEAR_CLIMATE_SHAPE"))) .ev("FS_YEAR_CLIMATE_SHAPE"), # same value as the fit
                         yearClimateWeights = if (nzchar(.ev("FS_YEAR_CLIMATE_WEIGHTS"))) .ev("FS_YEAR_CLIMATE_WEIGHTS"), # same value as the fit
@@ -470,6 +475,7 @@ for (.n in names(.varPart))
                         spreadCrpsWeights = if (nzchar(.ev("FS_SPREAD_CRPS_WEIGHTS"))) .ev("FS_SPREAD_CRPS_WEIGHTS"), # unset: fireSenseUtils::crpsWeightsDefault(); "fire=1,adTest=0.34,..."
                         fireCauses = if (nzchar(.ev("FS_FIRE_CAUSES"))) .ev("FS_FIRE_CAUSES"), # unset: the module defaults; e.g. "natural,unknown" (ignition, escape and spread fits)
                         ignitionYearClimate = if (nzchar(.ev("FS_IGNITION_YEAR_CLIMATE"))) .ev("FS_IGNITION_YEAR_CLIMATE"), # unset: the module default ("CMDsm"); "none": no year-level climate term (ignitionFit#61)
+                        ignitionSpatialField = if (nzchar(.ev("FS_IGNITION_SPATIAL_FIELD"))) .ev("FS_IGNITION_SPATIAL_FIELD"), # unset: the module default ("none"); "twoStage": a smooth spatial field on top of the ignition fit (ignitionFit#65); hindcasts need the same value, or the stored fit is refit
                         ignitionXgb = if (nzchar(.ev("FS_IGNITION_XGB"))) .ev("FS_IGNITION_XGB"), # unset: the module defaults; e.g. "xgbMaxDepth=5,xgbLearningRate=0.05,xgbNrounds=1500,xgbEarlyStopping=50"
                         spreadTests = if (nzchar(.ev("FS_SPREAD_TESTS"))) .ev("FS_SPREAD_TESTS"), # unset: the module default DEoptimTests
                         spreadInitialPop = if (nzchar(.ev("FS_SPREAD_INITIALPOP"))) .ev("FS_SPREAD_INITIALPOP"), # unset: the module default start
@@ -551,6 +557,7 @@ for (.n in names(.varPart))
   if (!is.null(.phaseSetup$saveFitTables)) expt$.saveFitTables <- .phaseSetup$saveFitTables
   if (!is.null(.phaseSetup$ignitionXgb)) expt$.ignitionXgb <- .phaseSetup$ignitionXgb
   if (!is.null(.phaseSetup$ignitionYearClimate)) expt$.ignitionYearClimate <- .phaseSetup$ignitionYearClimate
+  if (!is.null(.phaseSetup$ignitionSpatialField)) expt$.ignitionSpatialField <- .phaseSetup$ignitionSpatialField
   if (!is.null(.phaseSetup$spreadLowerAsymptote)) expt$.spreadLowerAsymptote <- .phaseSetup$spreadLowerAsymptote
   if (!is.null(.phaseSetup$spreadRichardsNu)) expt$.spreadRichardsNu <- .phaseSetup$spreadRichardsNu
   if (!is.null(.phaseSetup$spreadWeighted)) expt$.spreadWeighted <- .phaseSetup$spreadWeighted

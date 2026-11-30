@@ -84,6 +84,7 @@ inSim <- SpaDES.project::setupProject(
                      .cohortRemoveSuppressed = NA_character_,   # NA: off; "relativeB,minAgeFrac" e.g. "0.01,0.75" (Biomass_core#131)
                      .cohortSquash = NA_character_,             # NA: off; "interval,width[,width...]" e.g. "100,20" (breaks LandR-CBM)
                      .cohortEstablishmentLimit = NA_character_, # NA: off; "interval,minCohorts" e.g. "20,5"
+                     .ignitionSpatialField = NA_character_, # NA: the module default ("none"); "twoStage": spatial field on the ignition fit (ignitionFit#65)
                      .ignitionYearClimate = NA_character_, # NA: the module default ignitionYearClimate ("CMDsm", ignitionFit#61); "none": no year-level climate term; or a climate column
                      .escapeYearClimate = NA_character_, # NA: the module default (no escape year-climate term); or a climate column, e.g. "CMDsm" (ignitionFit)
                      .yearClimateShape = NA_character_, # NA: the module default ("loglinear"); "logistic": S-curve for both ignition year-climate terms
@@ -252,6 +253,7 @@ inSim <- SpaDES.project::setupProject(
       Biomass_speciesParameters = list(standAgesForFitting = c(0, 100), balanceGrowth = TRUE),
       fireSense_ignitionFit = c(list(.useCache = TRUE, doFit = if (is.na(.spreadProfileAt)) .doFit else NA), # a profile job fits nothing: its ignition fit is the ledger's
         if (!is.na(.ignitionXgb)) numKV(.ignitionXgb),
+        if (!is.na(.ignitionSpatialField)) list(spatialField = .ignitionSpatialField),
         if (!is.na(.ignitionYearClimate)) list(ignitionYearClimate = if (identical(.ignitionYearClimate, "none")) NA_character_ else .ignitionYearClimate),
         if (!is.na(.escapeYearClimate)) list(escapeYearClimate = .escapeYearClimate),
         if (!is.na(.yearClimateShape)) list(yearClimateShape = .yearClimateShape),
