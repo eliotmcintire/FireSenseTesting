@@ -340,6 +340,27 @@ if (!is.na(get0(".nrvReport", ifnotfound = NA))) {
                    cachePath = file.path(.work, "cache"), scratchPath = file.path(.work, "scratch")))
     stop("nrvreport map done: ", length(.reported), " ELFs filled", call. = FALSE)
   }
+  ## .nrvRegionLayer (FS_NRVR_LAYER, with FS_NRVR_ELFS): one NRV per unit of that reporting layer, and one for the whole layer,
+  ## combined across the ELFs' finished reports (outputs/nrvreport_<tag>/<ELF>/) by NRV_summary mode = "region" (#41), to
+  ## outputs/nrvreport_<tag>/region_<layer>/. Same NRV settings as the ELF reports below.
+  if (!is.na(get0(".nrvRegionLayer", ifnotfound = NA))) {
+    .rELFs <- strsplit(.nrvRegionELFs, ",")[[1]]
+    .sim1 <- readRDS(.simFile(1))
+    .times <- list(start = as.numeric(SpaDES.core::start(.sim1)), end = as.numeric(SpaDES.core::end(.sim1))); rm(.sim1)
+    .regOut <- file.path(dirname(.out), paste0("region_", .nrvRegionLayer))
+    SpaDES.core::simInitAndSpades(
+      times = .times, modules = "NRV_summary",
+      params = list(NRV_summary = list(mode = "region", regionLayer = .nrvRegionLayer,
+                                       regionFolders = file.path(dirname(.out), .rELFs),
+                                       summaryPeriod = as.integer(unlist(.times)), nrvWindow = 0.3, sofIndicators = TRUE,
+                                       .studyAreaName = .nrvRegionLayer, .plots = "png", .useCache = FALSE)),
+      objects = list(sppEquiv = .obj("sppEquiv")),
+      paths = list(modulePath = get0(".nrvReportModules", ifnotfound = "modules"), outputPath = file.path(.regOut, "mainSim"),
+                   cachePath = file.path(.work, "cache"), scratchPath = file.path(.work, "scratch")))
+    writeLines(c(paste("region", .nrvRegionLayer), paste("ELFs", .nrvRegionELFs), paste("finished", format(Sys.time()))),
+               file.path(.regOut, "DONE.txt"))
+    stop("nrvreport region done: ", .nrvRegionLayer, call. = FALSE)
+  }
   ## the summary modules find replicates as rep<N> folders (SpaDES.core::dirnamesFromSet()): each run's files are
   ## linked into <work>/rep<N>, and its registered outputs (outputsDF) are pointed at the links
   .odf <- data.table::rbindlist(lapply(.reps, function(r) {
@@ -391,7 +412,7 @@ if (!is.na(get0(".nrvReport", ifnotfound = NA))) {
                  cachePath = file.path(.work, "cache"), scratchPath = file.path(.work, "scratch")))
   ## the page's tables and figures, and burnSummaries' mean annual burn maps (simulated, historic)
   .keep <- list.files(.work, recursive = TRUE, pattern = paste0(
-    "(lm|st)_nrvComparison\\.csv$|st(_CC)?\\.csv$|stability\\.csv$|burnSummaries_fire(Regime|Blocks)\\.csv$|",
+    "(lm|st)_nrvComparison\\.csv$|st(_CC)?\\.csv$|units\\.csv$|stability\\.csv$|burnSummaries_fire(Regime|Blocks)\\.csv$|",
     "nrvInside\\.csv$|intact_extent\\.csv$|",
     "current_condition_(overview|all.*)\\.png$|_ribbon\\.png$|stand_(age|leading|biomass|speciesBiomass|disturbance)\\.png$|",
     "cumulative_burn_maps\\.png$|fire_per_block\\.png$|cumulBurnMap_.*\\.png$|",

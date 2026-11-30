@@ -510,13 +510,18 @@ for (.n in names(.varPart))
     ## FS_NRVR_MODULES=<folder>: the summary modules from that folder instead of modules/ (a test of changed copies)
     ## FS_NRVR_MAP=TRUE: one light job redraws the map of the ELFs reported so far (outputs/nrvreport_<tag>/ELFmap.png),
     ## from the saved NRV run of the first reported ELF
+    ## FS_NRVR_LAYER=<reporting layer> with FS_NRVR_ELFS=<the ELFs it spans>: one light job combines that layer's units across
+    ## those ELFs' reports into one NRV per unit and one for the whole layer (NRV_summary mode = "region", NRV_summary#41), in
+    ## outputs/nrvreport_<tag>/region_<layer>/. The ELF reports must have been made with units.csv (NRV_summary >= #41).
     .map <- isTRUE(as.logical(.ev("FS_NRVR_MAP", "FALSE")))
-    .ELFs <- if (.map) basename(dirname(Sys.glob(file.path(.basePath, "outputs", paste0("nrvreport_", .ev("FS_NRVR_TAG", "phase5")),
+    .region <- .ev("FS_NRVR_LAYER", "")
+    .ELFs <- if (nzchar(.region)) .split(.ev("FS_NRVR_ELFS"))[1] else if (.map) basename(dirname(Sys.glob(file.path(.basePath, "outputs", paste0("nrvreport_", .ev("FS_NRVR_TAG", "phase5")),
                                                             "*", "DONE.txt"))))[1]
              else .split(.ev("FS_NRVR_ELFS"))
     if (!length(.ELFs) || anyNA(.ELFs) || !all(nzchar(.ELFs)))
       stop("FS_SET=nrvreport needs FS_NRVR_ELFS=<ELFs whose 5 NRV runs are DONE>, or FS_NRVR_MAP=TRUE once one ELF is reported")
-    .phaseSetup <- list(queue = paste0("experiment_queue_nrvreport_", .ev("FS_NRVR_TAG", "phase5"), if (.map) "_map", "_",
+    .phaseSetup <- list(queue = paste0("experiment_queue_nrvreport_", .ev("FS_NRVR_TAG", "phase5"), if (.map) "_map",
+                                       if (nzchar(.region)) paste0("_region_", .region), "_",
                                        format(Sys.time(), "%Y%m%d-%H%M"), ".rds"),
                         onlyELFs = .ELFs,
                         reps = 1L,
@@ -524,7 +529,9 @@ for (.n in names(.varPart))
                         refit = FALSE,
                         predict = FALSE,
                         nrvReport = .ev("FS_NRVR_TAG", "phase5"),
-                        nrvReportMap = .map)
+                        nrvReportMap = .map,
+                        nrvRegionLayer = if (nzchar(.region)) .region,
+                        nrvRegionELFs = if (nzchar(.region)) .ev("FS_NRVR_ELFS"))
   } else {
     stop("Set FS_SET=nrv, phase1, hindcast, refit, score, nrvreport or chain")
   }
@@ -586,6 +593,7 @@ for (.n in names(.varPart))
   if (isTRUE(.phaseSetup$score)) {expt$.score <- TRUE; expt$.hcYears <- paste(.hcYears, collapse = ",")}
   if (!is.null(.phaseSetup$nrvReport)) expt$.nrvReport <- .phaseSetup$nrvReport
   if (isTRUE(.phaseSetup$nrvReportMap)) expt$.nrvReportMap <- TRUE
+  if (!is.null(.phaseSetup$nrvRegionLayer)) { expt$.nrvRegionLayer <- .phaseSetup$nrvRegionLayer; expt$.nrvRegionELFs <- .phaseSetup$nrvRegionELFs }
   expt$.phase1Only <- .phase1Only
   expt$.phase2Only <- !(.phase1Only || .phaseSetup$predict)
   .optionalColumn <- function(col, env, f = identity) if (nzchar(.ev(env))) expt[[col]] <<- f(.ev(env))
@@ -693,6 +701,8 @@ if (.slurm) {
   .sbatchStep <- function(s, mem = s$ev("FS_SBATCH_MEM"), cpus = s$ev("FS_SBATCH_CPUS")) {
     .mem <- function(default) if (nzchar(mem)) mem else default
     if (s$phase1Only) list(cpus_per_task = 1, mem = .mem("96G"), time = "1-00:00:00") # 32G was OOM-killed (12.1_2, prepSpreadFitData); to be set from measured peaks
+    else if (identical(s$set, "nrvreport") && !is.null(s$ps$nrvRegionLayer)) # a region: reads the ELF reports' csv tables
+      list(cpus_per_task = 1, mem = .mem("8G"), time = "02:00:00")
     else if (identical(s$set, "nrvreport") && isTRUE(s$ps$nrvReportMap)) # the ELF map only
       list(cpus_per_task = 1, mem = .mem("64G"), time = "12:00:00") # the map plus the national burn-probability mosaics (fireSense_summary#55): 4G was OOM-killed twice at ~35 min (2026-11-27)
     else if (identical(s$set, "nrvreport")) # one ELF's 5 runs; the landscape metrics and figures use the CPUs
