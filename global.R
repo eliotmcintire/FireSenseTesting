@@ -326,7 +326,7 @@ if (!is.na(get0(".nrvReport", ifnotfound = NA))) {
   ## outputs/nrvreport_<tag>/<ELF>/) coloured by the % of their NRV tests inside the range, by fireSense_summary (mode
   ## "ELFmap"), to outputs/nrvreport_<tag>/ELFmap.png
   if (isTRUE(get0(".nrvReportMap"))) {
-    .reported <- basename(dirname(Sys.glob(file.path(dirname(.out), "*", "DONE.txt"))))
+    .reported <- grep("^[0-9]", basename(dirname(Sys.glob(file.path(dirname(.out), "*", "DONE.txt")))), value = TRUE) # ELF folders only, not region_<layer>
     .ELFs <- .obj("ELFs") # the national ELFs, merges applied; their rasters come back packed
     .ELFs$rasWhole <- lapply(.ELFs$rasWhole, terra::unwrap)
     .ELFs$rasCentered <- lapply(.ELFs$rasCentered, terra::unwrap)
