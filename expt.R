@@ -737,7 +737,9 @@ if (.slurm) {
                                       else fireSenseUtils::spreadFitWorkerMemoryGB)
     }, numeric(1))
     asked <- if (nzchar(mem)) as.numeric(sub("[GgMm]$", "", mem)) / (if (grepl("[Mm]$", mem)) 1024 else 1) else 0 # GB
-    needGB <- max(max(workerGB) + mainGB, asked)
+    ## an explicit request wins: the estimate is for a spread fit, and a refit that reuses the spread ledger (FS_RF_DOFIT NA,
+    ## ignition and escape only) needs far less (IgnitionSpatialField, 2026-11-30: 6.6.2 estimated at 484 GB)
+    needGB <- if (asked > 0) asked else max(workerGB) + mainGB
     perCpuMB <- as.numeric(sub(".*MaxMemPerCPU=([0-9]+).*", "\\1", grep("MaxMemPerCPU=", value = TRUE,
       system2("scontrol", c("-M", .sbatchCommon$clusters, "show", "partition", .sbatchCommon$partition), stdout = TRUE))[1]))
     n <- max(cpus, ceiling(needGB * 1024 / perCpuMB))
