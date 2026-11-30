@@ -351,6 +351,12 @@ for (.a in c("lp05c", "lp05sd1", "lp05csd1", "lp05p50sd1", "lp05a"))
 ## ClimBaseline's spread ledger copied on Drive to this suffix, so only ignition and escape refit (FS_RF_DOFIT NA).
 .climArm("IgnitionSpatialField", FS_IGNITION_SPATIAL_FIELD = "twoStage", FS_RF_DOFIT = "NA")
 .trials[["IgnitionSpatialField"]][["ledger"]] <- "_IgnitionSpatialField_20261130"
+## 2026-11-30 (Eliot): the national hindcast with the ignition spatial field. natISF = nat + the field: nat's spread ledger
+## copied on Drive (production folder), so only ignition and escape refit. natNow = nat unchanged, hindcast and score only on
+## today's code (nat's spread and ignition ledgers copied), the baseline natISF is compared with (nat itself ran on Nov 18 code).
+.trials[["natISF"]] <- c(ledger = "_natISF_20261130", .trials[["nat"]][names(.trials[["nat"]]) != "ledger"],
+                         FS_IGNITION_SPATIAL_FIELD = "twoStage", FS_RF_DOFIT = "NA")
+.trials[["natNow"]] <- c(ledger = "_natNow_20261130", .trials[["nat"]][names(.trials[["nat"]]) != "ledger"], FS_RF_DOFIT = "NA")
 .varPart <- c(None = "none", Clim = "climate", Fuel = "fuel")
 for (.n in names(.varPart))
   .trials[[paste0("VarPart", .n)]] <- c(ledger = paste0("_VarPart", .n, "_20261125"),
