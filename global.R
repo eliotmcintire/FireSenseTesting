@@ -375,6 +375,13 @@ if (!is.na(get0(".nrvReport", ifnotfound = NA))) {
   ## the ELF is the one reporting polygon (as multi.R)
   .sar <- .obj("studyAreaReporting")
   .rp <- sf::st_as_sf(.sar); .rp$Name <- .ELFind; .rp <- .rp[, "Name"]; attr(.rp, "field") <- "Name"
+  ## the ELFs' buffers overlap by design: each pixel's share of this ELF, weighted as the burn-probability mosaic
+  ## (fireSenseUtils::ELFshareWeights(), fireSenseUtils#270), so a reporting unit split across ELFs is counted once
+  ## when NRV_summary combines the ELFs' pieces (reportingWeights, NRV_summary#42). The ELF's own tables stay unweighted.
+  .ELFsW <- .obj("ELFs"); .ELFsW$rasWhole <- lapply(.ELFsW$rasWhole, terra::unwrap)
+  .rw <- fireSenseUtils::ELFshareWeights(.ELFsW, .ELFind,
+                                         terra::rast(Sys.glob(file.path(.runDir(1), "pixelGroupMap_year*.tif"))[1]))
+  rm(.ELFsW)
   ## Ontario boreal ecoregions without the Hudson Bay Lowlands (for Lisa Venier, 2026-11-27): one reporting unit per
   ## ecoregion, through the module's existing reportingPolygons input (label column "Name"); the module crops each layer
   ## to the ELF, so ELFs outside Ontario get an empty piece. Tracked in git so mega and the GPSC read the same file.
@@ -406,6 +413,7 @@ if (!is.na(get0(".nrvReport", ifnotfound = NA))) {
       fireSense_summary = c(.common, list(simOutputPath = .work, climateScenario = "historical",
                                            historicYears = c(1985L, 2024L)))), # observed fires: the same record as burnSummaries
     objects = list(outputsDF = .odf, reportingPolygons = list(ELF = .rp, ONBoreal = .onBoreal), studyAreaReporting = .sar,
+                   reportingWeights = .rw,
                    sppEquiv = .obj("sppEquiv"), sppColorVect = .obj("sppColorVect"), rasterToMatch = .obj("rasterToMatch")),
     paths = list(modulePath = get0(".nrvReportModules", ifnotfound = "modules"), outputPath = file.path(.work, "mainSim"),
                  inputPath = file.path(.base, "inputs", .ELFind), # the fire records already there (no download)
