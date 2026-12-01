@@ -357,13 +357,13 @@ for (.a in c("lp05c", "lp05sd1", "lp05csd1", "lp05p50sd1", "lp05a"))
 .trials[["natISF"]] <- c(ledger = "_natISF_20261130", .trials[["nat"]][names(.trials[["nat"]]) != "ledger"],
                          FS_IGNITION_SPATIAL_FIELD = "twoStage", FS_RF_DOFIT = "NA")
 .trials[["natNow"]] <- c(ledger = "_natNow_20261130", .trials[["nat"]][names(.trials[["nat"]]) != "ledger"], FS_RF_DOFIT = "NA")
-## 2026-11-30 (Eliot): the national refit with the new disturbance ages (opt in: ageDisturbanceSources "all"; LandR#299,
-## BbDP#159, dataPrepFit#121, dataPrepPredict#52). natAge refits spread, ignition and escape; natAgeISF adds the ignition
-## spatial field on natAge's spread fits (its spread ledger copied on Drive once natAge's spread fits are done).
-.trials[["natAge"]] <- c(ledger = "_natAge_20261130", .trials[["nat"]][names(.trials[["nat"]]) != "ledger"],
-                         FS_AGE_DISTURBANCE_SOURCES = "all")
+## 2026-11-30 (Eliot): the new disturbance ages (opt in: ageDisturbanceSources "all"; LandR#299, BbDP#159, dataPrepFit#121,
+## dataPrepPredict#52) for ignition and escape only: no spread refit this round. Both arms reuse nat's spread fits (its spread
+## ledger copied on Drive) and refit ignition and escape (FS_RF_DOFIT NA); natAgeISF adds the ignition spatial field.
+.trials[["natAge"]] <- c(ledger = "_natAgeIgn_20261130", .trials[["nat"]][names(.trials[["nat"]]) != "ledger"],
+                         FS_AGE_DISTURBANCE_SOURCES = "all", FS_RF_DOFIT = "NA")
 .trials[["natAgeISF"]] <- c(ledger = "_natAgeISF_20261130", .trials[["natAge"]][names(.trials[["natAge"]]) != "ledger"],
-                            FS_IGNITION_SPATIAL_FIELD = "twoStage", FS_RF_DOFIT = "NA")
+                            FS_IGNITION_SPATIAL_FIELD = "twoStage")
 .varPart <- c(None = "none", Clim = "climate", Fuel = "fuel")
 for (.n in names(.varPart))
   .trials[[paste0("VarPart", .n)]] <- c(ledger = paste0("_VarPart", .n, "_20261125"),
