@@ -84,6 +84,7 @@ inSim <- SpaDES.project::setupProject(
                      .cohortRemoveSuppressed = NA_character_,   # NA: off; "relativeB,minAgeFrac" e.g. "0.01,0.75" (Biomass_core#131)
                      .cohortSquash = NA_character_,             # NA: off; "interval,width[,width...]" e.g. "100,20" (breaks LandR-CBM)
                      .cohortEstablishmentLimit = NA_character_, # NA: off; "interval,minCohorts" e.g. "20,5"
+                     .ageDisturbanceSources = NA_character_, # NA: Biomass_borealDataPrep default ("NFDB"); "all": NFDB + NBAC + CanLaD (incl. harvest) set stand age and youngAge (BbDP#159)
                      .ignitionSpatialField = NA_character_, # NA: the module default ("none"); "twoStage": spatial field on the ignition fit (ignitionFit#65)
                      .ignitionYearClimate = NA_character_, # NA: the module default ignitionYearClimate ("CMDsm", ignitionFit#61); "none": no year-level climate term; or a climate column
                      .escapeYearClimate = NA_character_, # NA: the module default (no escape year-climate term); or a climate column, e.g. "CMDsm" (ignitionFit)
@@ -279,6 +280,9 @@ inSim <- SpaDES.project::setupProject(
                             paste(range(.scoreYears), collapse = "&ndash;"), ", ", length(.scoreYears), " years, 20 runs per ELF"))),
     if (.hc && !is.na(.fireCauses)) list(fireSense_summary = list(fireCauses = strsplit(.fireCauses, ",")[[1]])),
     if (.hc && !is.na(.hcYearEffects)) list(fireSense_burn = list(yearEffects = .hcYearEffects)),
+    ## the disturbance ages: .globals, so it reaches fireSense_dataPrepFit in hindcasts too, where Biomass_borealDataPrep is
+    ## not loaded (its parameters are then dropped); dataPrepFit#121 stops if the two modules disagree
+    if (!is.na(.ageDisturbanceSources)) list(.globals = list(ageDisturbanceSources = .ageDisturbanceSources)),
     if (.hc && .hcReplaySave) list(.globals = list(replaySave = TRUE)), # fireSense_dataPrepPredict and fireSense_burn
     if (.hc && .fast) list(.globals = list(replayFrom = .replayFrom), fireSense_burn = list(ignitionSource = "replay"),
                            fireSense_summary = list(repMaps = FALSE)),
@@ -451,11 +455,19 @@ if (!is.na(get0(".nrvReport", ifnotfound = NA))) {
 
 ## An attribution rep draws from one seed per arm pair: C and D of a rep start from the same random numbers
 if (!is.na(inSim$.attrib)) set.seed(as.integer(inSim$.rep))
+## NRV archive tars to Arbutus where site.R says this user can upload there (SpaDES.project >= 1.2.0.9049)
+.archiveS3 <- !is.null(site$archive) && !is.na(inSim$.archiveLedger)
+if (.archiveS3) {
+  options(SpaDES.project.rcloneRemote = site$archive$rcloneRemote)
+  if (!is.null(site$archive$rcloneDir))
+    Sys.setenv(PATH = paste(path.expand(site$archive$rcloneDir), Sys.getenv("PATH"), sep = .Platform$path.sep))
+}
 simOut <- if (isTRUE(inSim$.score)) SpaDES.core::simInitAndSpades2(inSim) else
   fireSenseUtils::runJob(inSim, elf = inSim$.ELFind, phase = inSim$.phase,
                                  fitQueue = inSim$.fitQueue, afterQueue = inSim$.afterQueue,
                                  diagFile = inSim$.diagFile, rprofPrefix = inSim$.rprofPrefix,
-                                 uploadDir = inSim$.uploadGSdir, hindcast = inSim$.hc,
+                                 uploadDir = if (.archiveS3) paste0(site$archive$url, "/", sub("\\.rds$", "", inSim$.archiveLedger))
+                                             else inSim$.uploadGSdir, hindcast = inSim$.hc,
                                  ledger = if (!is.na(inSim$.archiveLedger))
                                    reproducible::CacheGeoLedger(inSim$.archiveLedger, remote = inSim$.uploadGSdir,
                                                                 destinationPath = inSim$paths$outputPath, key = "runName"),

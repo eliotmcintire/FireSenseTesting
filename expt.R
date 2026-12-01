@@ -357,6 +357,13 @@ for (.a in c("lp05c", "lp05sd1", "lp05csd1", "lp05p50sd1", "lp05a"))
 .trials[["natISF"]] <- c(ledger = "_natISF_20261130", .trials[["nat"]][names(.trials[["nat"]]) != "ledger"],
                          FS_IGNITION_SPATIAL_FIELD = "twoStage", FS_RF_DOFIT = "NA")
 .trials[["natNow"]] <- c(ledger = "_natNow_20261130", .trials[["nat"]][names(.trials[["nat"]]) != "ledger"], FS_RF_DOFIT = "NA")
+## 2026-11-30 (Eliot): the national refit with the new disturbance ages (opt in: ageDisturbanceSources "all"; LandR#299,
+## BbDP#159, dataPrepFit#121, dataPrepPredict#52). natAge refits spread, ignition and escape; natAgeISF adds the ignition
+## spatial field on natAge's spread fits (its spread ledger copied on Drive once natAge's spread fits are done).
+.trials[["natAge"]] <- c(ledger = "_natAge_20261130", .trials[["nat"]][names(.trials[["nat"]]) != "ledger"],
+                         FS_AGE_DISTURBANCE_SOURCES = "all")
+.trials[["natAgeISF"]] <- c(ledger = "_natAgeISF_20261130", .trials[["natAge"]][names(.trials[["natAge"]]) != "ledger"],
+                            FS_IGNITION_SPATIAL_FIELD = "twoStage", FS_RF_DOFIT = "NA")
 .varPart <- c(None = "none", Clim = "climate", Fuel = "fuel")
 for (.n in names(.varPart))
   .trials[[paste0("VarPart", .n)]] <- c(ledger = paste0("_VarPart", .n, "_20261125"),
@@ -452,6 +459,7 @@ for (.n in names(.varPart))
                         spreadClimateCurve = if (nzchar(.ev("FS_SPREAD_CLIMATE_CURVE"))) .ev("FS_SPREAD_CLIMATE_CURVE"), # same value as the fit
                         ignitionYearClimate = if (nzchar(.ev("FS_IGNITION_YEAR_CLIMATE"))) .ev("FS_IGNITION_YEAR_CLIMATE"), # same value as the fit
                         ignitionSpatialField = if (nzchar(.ev("FS_IGNITION_SPATIAL_FIELD"))) .ev("FS_IGNITION_SPATIAL_FIELD"), # unset: the module default ("none"); "twoStage": a smooth spatial field on top of the ignition fit (ignitionFit#65); hindcasts need the same value, or the stored fit is refit
+                        ageDisturbanceSources = if (nzchar(.ev("FS_AGE_DISTURBANCE_SOURCES"))) .ev("FS_AGE_DISTURBANCE_SOURCES"), # unset: Biomass_borealDataPrep default ("NFDB"); "all": NFDB, NBAC and CanLaD incl. harvest set stand age and youngAge (BbDP#159, dataPrepFit#121, dataPrepPredict#52); hindcasts need the same value
                         escapeYearClimate = if (nzchar(.ev("FS_ESCAPE_YEAR_CLIMATE"))) .ev("FS_ESCAPE_YEAR_CLIMATE"), # same value as the fit
                         yearClimateShape = if (nzchar(.ev("FS_YEAR_CLIMATE_SHAPE"))) .ev("FS_YEAR_CLIMATE_SHAPE"), # same value as the fit
                         yearClimateWeights = if (nzchar(.ev("FS_YEAR_CLIMATE_WEIGHTS"))) .ev("FS_YEAR_CLIMATE_WEIGHTS"), # same value as the fit
@@ -482,6 +490,7 @@ for (.n in names(.varPart))
                         fireCauses = if (nzchar(.ev("FS_FIRE_CAUSES"))) .ev("FS_FIRE_CAUSES"), # unset: the module defaults; e.g. "natural,unknown" (ignition, escape and spread fits)
                         ignitionYearClimate = if (nzchar(.ev("FS_IGNITION_YEAR_CLIMATE"))) .ev("FS_IGNITION_YEAR_CLIMATE"), # unset: the module default ("CMDsm"); "none": no year-level climate term (ignitionFit#61)
                         ignitionSpatialField = if (nzchar(.ev("FS_IGNITION_SPATIAL_FIELD"))) .ev("FS_IGNITION_SPATIAL_FIELD"), # unset: the module default ("none"); "twoStage": a smooth spatial field on top of the ignition fit (ignitionFit#65); hindcasts need the same value, or the stored fit is refit
+                        ageDisturbanceSources = if (nzchar(.ev("FS_AGE_DISTURBANCE_SOURCES"))) .ev("FS_AGE_DISTURBANCE_SOURCES"), # unset: Biomass_borealDataPrep default ("NFDB"); "all": NFDB, NBAC and CanLaD incl. harvest set stand age and youngAge (BbDP#159, dataPrepFit#121, dataPrepPredict#52); hindcasts need the same value
                         ignitionXgb = if (nzchar(.ev("FS_IGNITION_XGB"))) .ev("FS_IGNITION_XGB"), # unset: the module defaults; e.g. "xgbMaxDepth=5,xgbLearningRate=0.05,xgbNrounds=1500,xgbEarlyStopping=50"
                         spreadTests = if (nzchar(.ev("FS_SPREAD_TESTS"))) .ev("FS_SPREAD_TESTS"), # unset: the module default DEoptimTests
                         spreadInitialPop = if (nzchar(.ev("FS_SPREAD_INITIALPOP"))) .ev("FS_SPREAD_INITIALPOP"), # unset: the module default start
@@ -564,6 +573,7 @@ for (.n in names(.varPart))
   if (!is.null(.phaseSetup$ignitionXgb)) expt$.ignitionXgb <- .phaseSetup$ignitionXgb
   if (!is.null(.phaseSetup$ignitionYearClimate)) expt$.ignitionYearClimate <- .phaseSetup$ignitionYearClimate
   if (!is.null(.phaseSetup$ignitionSpatialField)) expt$.ignitionSpatialField <- .phaseSetup$ignitionSpatialField
+  if (!is.null(.phaseSetup$ageDisturbanceSources)) expt$.ageDisturbanceSources <- .phaseSetup$ageDisturbanceSources
   if (!is.null(.phaseSetup$spreadLowerAsymptote)) expt$.spreadLowerAsymptote <- .phaseSetup$spreadLowerAsymptote
   if (!is.null(.phaseSetup$spreadRichardsNu)) expt$.spreadRichardsNu <- .phaseSetup$spreadRichardsNu
   if (!is.null(.phaseSetup$spreadWeighted)) expt$.spreadWeighted <- .phaseSetup$spreadWeighted
