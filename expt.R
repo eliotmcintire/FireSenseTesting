@@ -356,7 +356,9 @@ for (.a in c("lp05c", "lp05sd1", "lp05csd1", "lp05p50sd1", "lp05a"))
 ## today's code (nat's spread and ignition ledgers copied), the baseline natISF is compared with (nat itself ran on Nov 18 code).
 .trials[["natISF"]] <- c(ledger = "_natISF_20261130", .trials[["nat"]][names(.trials[["nat"]]) != "ledger"],
                          FS_IGNITION_SPATIAL_FIELD = "twoStage", FS_RF_DOFIT = "NA")
-.trials[["natNow"]] <- c(ledger = "_natNow_20261130", .trials[["nat"]][names(.trials[["nat"]]) != "ledger"], FS_RF_DOFIT = "NA")
+## 2026-12-01 (Eliot "yes, relaunch natNow"): natNow is the age-effect baseline for natAge: today's code, old (NFDB) ages,
+## nat's spread fits (spread ledger copied to _natNowIgn_20261201 on Drive), ignition and escape refit (FS_RF_DOFIT NA).
+.trials[["natNow"]] <- c(ledger = "_natNowIgn_20261201", .trials[["nat"]][names(.trials[["nat"]]) != "ledger"], FS_RF_DOFIT = "NA")
 ## 2026-11-30 (Eliot): the new disturbance ages (opt in: ageDisturbanceSources "all"; LandR#299, BbDP#159, dataPrepFit#121,
 ## dataPrepPredict#52) for ignition and escape only: no spread refit this round. Both arms reuse nat's spread fits (its spread
 ## ledger copied on Drive) and refit ignition and escape (FS_RF_DOFIT NA); natAgeISF adds the ignition spatial field.
