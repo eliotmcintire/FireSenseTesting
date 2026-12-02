@@ -725,7 +725,8 @@ if (.slurm) {
   ## a step's own options. `mem` (FS_SBATCH_MEM for one FS_SET) replaces the default memory; "" keeps it
   .sbatchStep <- function(s, mem = s$ev("FS_SBATCH_MEM"), cpus = s$ev("FS_SBATCH_CPUS")) {
     .mem <- function(default) if (nzchar(mem)) mem else default
-    if (s$phase1Only) list(cpus_per_task = 1, mem = .mem("96G"), time = "1-00:00:00") # 32G was OOM-killed (12.1_2, prepSpreadFitData); to be set from measured peaks
+    if (s$phase1Only) list(cpus_per_task = 1, mem = .mem("96G"), # 32G was OOM-killed (12.1_2, prepSpreadFitData); to be set from measured peaks
+                           time = if (nzchar(Sys.getenv("FS_PREP_TIME"))) Sys.getenv("FS_PREP_TIME") else "1-00:00:00") # FS_PREP_TIME: a prep that rebuilds every input can exceed a day (natNow 12.3 TIMEOUT, 2026-12-02)
     else if (identical(s$set, "nrvreport") && !is.null(s$ps$nrvRegionLayer)) # a region: reads the ELF reports' csv tables
       list(cpus_per_task = 1, mem = .mem("8G"), time = "02:00:00")
     else if (identical(s$set, "nrvreport") && isTRUE(s$ps$nrvReportMap)) # the ELF map only
