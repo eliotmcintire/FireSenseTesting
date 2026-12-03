@@ -565,8 +565,14 @@ for (.n in names(.varPart))
   expt <- expand.grid(.ELFind = .ELFinds, .rep = .phaseSetup$reps, stringsAsFactors = FALSE)
   expt$.GCM <- "NRV"
   expt$.basePath <- .basePath
-  ## FS_RF_DOFIT=NA: fit only what the ledger lacks (e.g. a spread ledger copied to a new suffix: ignition and escape refit only)
-  if (.phaseSetup$refit) expt$.doFit <- as.logical(.ev("FS_RF_DOFIT", "TRUE"))
+  ## doFit per model (global.R .spreadDoFit, .ignitionDoFit): FS_RF_DOFIT sets both (NA: fit only what the ledger lacks);
+  ## FS_RF_DOFIT_SPREAD / FS_RF_DOFIT_IGNITION set one. E.g. spread FALSE, ignition NA: read the spread fit (the trial's own
+  ## spread ledger, else the latest production fits; fireSenseUtils::readFitLedger) and refit ignition and escape, no ledger copy
+  if (.phaseSetup$refit) {
+    .doFitBoth <- .ev("FS_RF_DOFIT", "TRUE")
+    expt$.spreadDoFit <- as.logical(.ev("FS_RF_DOFIT_SPREAD", .doFitBoth))
+    expt$.ignitionDoFit <- as.logical(.ev("FS_RF_DOFIT_IGNITION", .doFitBoth))
+  }
   if (nzchar(.phaseSetup$ledgerSuffix %||% "")) expt$.spreadFitFileSuffix <- .phaseSetup$ledgerSuffix
   if (!is.null(.phaseSetup$spreadLink)) expt$.spreadLink <- .phaseSetup$spreadLink
   if (!is.null(.phaseSetup$spreadCovariates)) expt$.spreadCovariates <- .phaseSetup$spreadCovariates

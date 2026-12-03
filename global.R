@@ -32,7 +32,9 @@ inSim <- SpaDES.project::setupProject(
                      # (1985) feeds 1986; the end is the last year of historical climate.
                      # expt.R checks this line against climateData::latestHistoricalYear().
                      .fireYears = c(1986L, 2024L),
-                     .doFit = NA,                     # NA: fit only if no ledger fit; TRUE: always refit; FALSE: never fit
+                     .spreadDoFit = NA,               # the spread fit (fireSense_dataPrepFit, fireSense_spreadFit). NA: fit only if no ledger fit; TRUE: always refit;
+                                                      # FALSE: never fit, read the ledger (missing or empty: the latest production fits, fireSenseUtils::readFitLedger)
+                     .ignitionDoFit = NA,             # the ignition and escape fits (fireSense_ignitionFit), as .spreadDoFit
                      .spreadFitMode = "fit",          # or "fit,validate"
                      .heldOutFold = NA_integer_,      # 1 or 2 fits only that fold
                      .spreadProfileAt = NA_character_, # NA: off; e.g. "-20,-10,0,10,20": the job fits nothing and profiles the ledger's spread fit at these values (fireSense_spreadFit mode "profile")
@@ -121,7 +123,8 @@ inSim <- SpaDES.project::setupProject(
   .attrib = if (!is.na(.attrib) && !.attrib %in% c("A", "B", "C", "D")) stop(".attrib must be A, B, C or D") else .attrib,
   .attribObserved = .attrib %in% c("A", "B"), # the year's observed fires burn (fireSense_burn ignitionSource "observedPolygons"); C, D simulate them
   .attribHarvest = .attrib %in% c("A", "C"),  # the harvest CanLaD records (historicHarvest, replayed through Biomass_genericDisturbance)
-  .doFit = if (.hc || .attribObserved) FALSE else .doFit, # a hindcast only predicts from a fit in the ledger; it stops if there is none. So do A and B: they need no fit, only the ledger row's species and land-cover groups
+  .spreadDoFit = if (.hc || .attribObserved) FALSE else .spreadDoFit, # a hindcast only predicts from a ledger fit (its own ledger's, else the latest production fits). So do A and B: they need no fit, only the ledger row's species and land-cover groups
+  .ignitionDoFit = if (.hc || .attribObserved) FALSE else .ignitionDoFit,
   .NRV = identical(.GCM, "NRV"),
   .score = isTRUE(as.logical(.score)), # NA in a queue whose other rows score (FS_SET=chain): not a score row
   .scoreYears = as.integer(strsplit(.hcYears, ",")[[1]]),
@@ -137,7 +140,7 @@ inSim <- SpaDES.project::setupProject(
                             else if (!is.na(.attrib)) SpaDES.project::pathBuild(pre = file.path(.basePath, "outputs", "attrib"), .ELFind, .attrib, .rep) # one folder per arm: A-D of an ELF and rep must not overwrite each other
                             ## a fit's outputs (DEoptim progress, figures) are per ledger: fits of one ELF under different
                             ## suffixes (e.g. weightings) ran at once and wrote the same DEoptimProgress file, 2026-10-24
-                            else if (isTRUE(.doFit)) SpaDES.project::pathBuild(pre = file.path(.basePath, "outputs", paste0("fit", .spreadFitFileSuffix)), .ELFind, .GCM, .SSP, .rep)
+                            else if (isTRUE(.spreadDoFit) || isTRUE(.ignitionDoFit)) SpaDES.project::pathBuild(pre = file.path(.basePath, "outputs", paste0("fit", .spreadFitFileSuffix)), .ELFind, .GCM, .SSP, .rep)
                             else SpaDES.project::pathBuild(pre = file.path(.basePath, "outputs"), .ELFind, .GCM, .SSP, .rep),
                cachePath = file.path(.basePath, "cache"),
                scratchPath = file.path(.basePath, "scratch"),
@@ -205,7 +208,7 @@ inSim <- SpaDES.project::setupProject(
         ## the event cache key holds only hindcast<tag>/<ELF>/climate, the same on every machine (canClimateData#33)
         if (.hc) list(outputDir = reproducible::asPath(file.path(.basePath, "outputs", paste0("hindcast", .hcSuffix), .ELFind, "climate"), 2))),
       fireSense_spreadFit = c(list(
-        doFit = .doFit,
+        doFit = .spreadDoFit,
         cores = .cores,
         mode = if (!is.na(.spreadProfileAt)) "profile" else strsplit(.spreadFitMode, ",")[[1]]),
         if (!is.na(.spreadProfileAt)) list(profileAt = as.numeric(strsplit(.spreadProfileAt, ",")[[1]])),
@@ -232,7 +235,7 @@ inSim <- SpaDES.project::setupProject(
         if (!is.na(.spreadPcAtP50)) list(powerLawPcAtP50 = as.logical(.spreadPcAtP50)),
         list(wholeLandscapeSpread = isTRUE(as.logical(.wholeLandscape)))), # always set: spreadFit's default became TRUE (spreadFit#143) while dataPrepFit's stays FALSE; both must agree
       fireSense_dataPrepFit = c(list(
-        doFit = .doFit, # a refit chooses its spread climate variable afresh (fireSense_dataPrepFit#81)
+        doFit = .spreadDoFit, # a refit chooses its spread climate variable afresh (fireSense_dataPrepFit#81)
         ## seedVegInit (fireSense_dataPrepFit#105) is left at the module default, 1: it seeds the nested vegetation behind the
         ## fit data, and a hindcast's .rep is its parameter-set number, so seeding by .rep gave sets 2-5 another draw than the fit's.
         dataYears = seq(1985L, 2020L, 5L), # every SCANFI year
@@ -252,7 +255,7 @@ inSim <- SpaDES.project::setupProject(
         if (!is.na(.cohortEstablishmentLimit)) list(cohortEstablishmentLimit = as.numeric(strsplit(.cohortEstablishmentLimit, ",")[[1]]))),
       Biomass_speciesFactorial = list(.plots = NULL),
       Biomass_speciesParameters = list(standAgesForFitting = c(0, 100), balanceGrowth = TRUE),
-      fireSense_ignitionFit = c(list(.useCache = TRUE, doFit = if (is.na(.spreadProfileAt)) .doFit else NA), # a profile job fits nothing: its ignition fit is the ledger's
+      fireSense_ignitionFit = c(list(.useCache = TRUE, doFit = if (is.na(.spreadProfileAt)) .ignitionDoFit else NA), # a profile job fits nothing: its ignition fit is the ledger's
         if (!is.na(.ignitionXgb)) numKV(.ignitionXgb),
         if (!is.na(.ignitionSpatialField)) list(spatialField = .ignitionSpatialField),
         if (!is.na(.ignitionYearClimate)) list(ignitionYearClimate = if (identical(.ignitionYearClimate, "none")) NA_character_ else .ignitionYearClimate),
