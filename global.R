@@ -76,7 +76,7 @@ inSim <- SpaDES.project::setupProject(
                      .paramSets = NA_character_,      # a replay hindcast: .rds/.csv of spread parameter sets (fireSense_spreadPredict paramSets); NA: the ledger's
                      .repsPerSet = 1L,                # with .paramSets: reps per set
                      .covariateFrom = NA_character_,  # a score of a replay hindcast: the reference hindcast folder its climate covariate is read from (fireSimulator_validation covariatePath)
-                     .scoreBySet = FALSE,             # a score of a replay hindcast with .paramSets: one row per set (fireSimulator_validation bySet)
+                     .scoreBySet = NA,                # fireSimulator_validation bySet: NA scores by set when the runs hold more than one set
                      .attrib = NA_character_,         # NA: not an attribution run; "A"-"D": the vegetation from SCANFI 1985 to the last fire year, A observed fires + observed harvest, B observed fires only, C simulated fires + observed harvest, D simulated fires only
                      .hcYearEffects = NA_character_,  # NA: the module default ("draw"); "fitted": a hindcast uses each fit year's fitted ignition/escape multipliers (fireSense_burn yearEffects; fits from fireSense_ignitionFit >= 1.2.0.9013)
                      ## Phase 4 (expt.R's FS_SET=score): the job runs fireSimulator_validation alone. It scores the hindcasts of every
