@@ -120,6 +120,9 @@ inSim <- SpaDES.project::setupProject(
   .hc = !is.na(.hindcastYear),
   .hcSetup = if (.hc) fireSenseUtils::hindcastSetup(.hindcastYear, allSets = .hcAllSets, ignitions = .hcIgnitions),
   .fast = !is.na(.replayFrom),
+  ## "" (no ledger named): the newest production fit, by name, so the ledger files and output folders say which fit was used
+  .spreadFitFileSuffix = if (nzchar(.spreadFitFileSuffix)) .spreadFitFileSuffix else
+    fireSenseUtils::newestLedgerSuffix("spread", .fireYears, destinationPath = file.path(.basePath, "inputs")),
   .hcSuffix = paste0(.spreadFitFileSuffix, if (identical(.hcIgnitions, "observedEscapes")) "_obsEsc", if (identical(.hcYearEffects, "draw")) "_yeDraw", if (!is.na(.fastTag)) paste0("_fast", .fastTag)), # hindcast and score folders: an observedEscapes hindcast is kept apart; an explicit FS_HC_YEAR_EFFECTS=draw too (2026-11-27: _obsEsc holds the fitted-year-effects run)
   .attrib = if (!is.na(.attrib) && !.attrib %in% c("A", "B", "C", "D")) stop(".attrib must be A, B, C or D") else .attrib,
   .attribObserved = .attrib %in% c("A", "B"), # the year's observed fires burn (fireSense_burn ignitionSource "observedPolygons"); C, D simulate them
@@ -192,12 +195,10 @@ inSim <- SpaDES.project::setupProject(
   params = Require::modifyList2(
     list(
       .globals = list(
-        ## the experiment's ledger files, named in full from its ID (.spreadFitFileSuffix); "" (production) reads and
-        ## writes "latest". fitFileSuffix is gone from the modules (fireSenseUtils#248 and the module PRs).
-        spreadFitFilename = if (nzchar(.spreadFitFileSuffix))
-          fireSenseUtils::spreadFitFilenameFor(.fireYears, .spreadFitFileSuffix) else "latest",
-        ignitionFitFilename = if (nzchar(.spreadFitFileSuffix))
-          fireSenseUtils::ignitionFitFilenameFor(.fireYears, .spreadFitFileSuffix) else "latest",
+        ## the ledger files, named in full from .spreadFitFileSuffix ("" was resolved above to the newest production fit).
+        ## fitFileSuffix is gone from the modules (fireSenseUtils#248 and the module PRs).
+        spreadFitFilename = fireSenseUtils::spreadFitFilenameFor(.fireYears, .spreadFitFileSuffix),
+        ignitionFitFilename = fireSenseUtils::ignitionFitFilenameFor(.fireYears, .spreadFitFileSuffix),
         .studyAreaName = .ELFind,
         heldOutFold = .heldOutFold,
         .runName = runName,
