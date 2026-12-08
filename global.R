@@ -41,7 +41,7 @@ inSim <- SpaDES.project::setupProject(
                      .spreadProfileAt = NA_character_, # NA: off; e.g. "-20,-10,0,10,20": the job fits nothing and profiles the ledger's spread fit at these values (fireSense_spreadFit mode "profile")
                      .spreadProfileCoefs = NA_character_, # with .spreadProfileAt: NA every covariate coefficient; "fuel" the fuel biomass ones; or names, comma-separated
                      .spreadProfileReps = NA_character_, # with .spreadProfileAt: evaluations per profile point; NA: the module default profileReps
-                     .spreadFitFileSuffix = "", # "": the newest production fit, by name (resolved below; Eliot 2026-12-07); nat ("_crpsCauseAnnNat_20261118") until a newer one is added
+                     .spreadFitFileSuffix = "_crpsCauseAnnNat_20261118", # the production fit: nat. "" (the newest production fit, resolved below) waits: setupProject resolves this before the Drive login (options), so the lookup fails (2026-12-07)
                      .ledgerTesting = FALSE,          # FALSE: fireSenseUtils' default fit-ledger Drive folders (production); TRUE (FS_LEDGER_TESTING, experiments): each ledger's "testing" folder, so spread and ignition fits, and latestSpreadFits, read and write there
                      .spreadCovariates = NA_character_, # NA: the module default ("all"); "none": intercept-only spread formula; "fuel"/"climate": one group only (fireSense_dataPrepFit spreadCovariates; the null arm)
                      .spreadClimateSplit = NA,        # NA: the module default (FALSE); TRUE: the spread climate as a between-year and a within-year term (fireSense_dataPrepFit spreadClimateSplit)
