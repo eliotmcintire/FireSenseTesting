@@ -236,7 +236,7 @@ for (.a in grep("^l(p0[45]|gz|ri|null)(r|r0)?$", names(.trials), value = TRUE))
 ## drawn (the module default); the NRV runs (chain steps nrv, nrvreport) with the Biomass_core cohort cap C4 (#135)
 .trials[["nat"]] <- c(ledger = "_crpsCauseAnnNat_20261118",
                       .trials[["lp05"]][setdiff(names(.trials[["lp05"]]), c("ledger", "FS_LEDGER_TESTING"))],
-                      FS_COHORT_ESTABLISHMENT_LIMIT = "Inf,1,2,3,4,5")
+                      FS_COHORT_ESTABLISHMENT_LIMIT = "Inf,1,2,3,4,5", FS_LEDGER_TESTING = "FALSE")
 ## 2026-11-18: climate in the ceiling (Eliot; fireSenseUtils#250, spreadFit#140, spreadPredict#49): lp05 with
 ## spreadClimate = "ceiling" -- climate moves the power-law ceiling toward p50 instead of adding to x under a fixed ceiling
 ## (lp05 simulates x2.2 area per SD of CMD vs x4 observed and bends down). Refits spread, ignition and escape; hindcast with
@@ -349,21 +349,21 @@ for (.a in c("lp05c", "lp05sd1", "lp05csd1", "lp05p50sd1", "lp05a"))
 .climArm("EscapeTermLogisticClimW", base = "EscapeTermLogistic", FS_YEAR_CLIMATE_WEIGHTS = "climate")
 ## 2026-11-30 (Eliot): the ignition spatial field (ignitionFit#65, ignitionPredict#51) scored like the other arms.
 ## ClimBaseline's spread ledger copied on Drive to this suffix, so only ignition and escape refit (FS_RF_DOFIT NA).
-.climArm("IgnitionSpatialField", FS_IGNITION_SPATIAL_FIELD = "twoStage", FS_RF_DOFIT = "NA")
+.climArm("IgnitionSpatialField", FS_IGNITION_SPATIAL_FIELD = "twoStage", FS_RF_DOFIT_SPREAD = "FALSE", FS_RF_DOFIT_IGNITION = "NA")
 .trials[["IgnitionSpatialField"]][["ledger"]] <- "_IgnitionSpatialField_20261130"
 ## 2026-11-30 (Eliot): the national hindcast with the ignition spatial field. natISF = nat + the field: nat's spread ledger
 ## copied on Drive (production folder), so only ignition and escape refit. natNow = nat unchanged, hindcast and score only on
 ## today's code (nat's spread and ignition ledgers copied), the baseline natISF is compared with (nat itself ran on Nov 18 code).
-.trials[["natISF"]] <- c(ledger = "_natISF_20261130", .trials[["nat"]][names(.trials[["nat"]]) != "ledger"],
-                         FS_IGNITION_SPATIAL_FIELD = "twoStage", FS_RF_DOFIT = "NA")
+.trials[["natISF"]] <- c(ledger = "_natISF_20261130", .trials[["nat"]][!names(.trials[["nat"]]) %in% c("ledger", "FS_LEDGER_TESTING")],
+                         FS_IGNITION_SPATIAL_FIELD = "twoStage", FS_RF_DOFIT_SPREAD = "FALSE", FS_RF_DOFIT_IGNITION = "NA")
 ## 2026-12-01 (Eliot "yes, relaunch natNow"): natNow is the age-effect baseline for natAge: today's code, old (NFDB) ages,
 ## nat's spread fits (spread ledger copied to _natNowIgn_20261201 on Drive), ignition and escape refit (FS_RF_DOFIT NA).
-.trials[["natNow"]] <- c(ledger = "_natNowIgn_20261201", .trials[["nat"]][names(.trials[["nat"]]) != "ledger"], FS_RF_DOFIT = "NA")
+.trials[["natNow"]] <- c(ledger = "_natNowIgn_20261201", .trials[["nat"]][!names(.trials[["nat"]]) %in% c("ledger", "FS_LEDGER_TESTING")], FS_RF_DOFIT_SPREAD = "FALSE", FS_RF_DOFIT_IGNITION = "NA")
 ## 2026-11-30 (Eliot): the new disturbance ages (opt in: ageDisturbanceSources "all"; LandR#299, BbDP#159, dataPrepFit#121,
 ## dataPrepPredict#52) for ignition and escape only: no spread refit this round. Both arms reuse nat's spread fits (its spread
 ## ledger copied on Drive) and refit ignition and escape (FS_RF_DOFIT NA); natAgeISF adds the ignition spatial field.
-.trials[["natAge"]] <- c(ledger = "_natAgeIgn_20261130", .trials[["nat"]][names(.trials[["nat"]]) != "ledger"],
-                         FS_AGE_DISTURBANCE_SOURCES = "all", FS_RF_DOFIT = "NA")
+.trials[["natAge"]] <- c(ledger = "_natAgeIgn_20261130", .trials[["nat"]][!names(.trials[["nat"]]) %in% c("ledger", "FS_LEDGER_TESTING")],
+                         FS_AGE_DISTURBANCE_SOURCES = "all", FS_RF_DOFIT_SPREAD = "FALSE", FS_RF_DOFIT_IGNITION = "NA")
 .trials[["natAgeISF"]] <- c(ledger = "_natAgeISF_20261130", .trials[["natAge"]][names(.trials[["natAge"]]) != "ledger"],
                             FS_IGNITION_SPATIAL_FIELD = "twoStage")
 .varPart <- c(None = "none", Clim = "climate", Fuel = "fuel")
@@ -391,6 +391,9 @@ for (.n in names(.varPart))
   if (nzchar(trial)) {
     if (!trial %in% names(.trials)) stop("FS_TRIAL must be one of ", paste(names(.trials), collapse = ", "))
     .t <- .trials[[trial]]
+    ## every trial is an experiment: its ledgers go to the Drive "testing" folders unless it says otherwise (only nat, the
+    ## national production fit, and the attrib runs that read it, say FALSE) (Eliot 2026-12-02)
+    if (!"FS_LEDGER_TESTING" %in% names(.t)) .t <- c(.t, FS_LEDGER_TESTING = "TRUE")
     .tv <- c(.trialBase[setdiff(names(.trialBase), names(.t))], .t[names(.t) != "ledger"],
              FS_RF_SUFFIX = .t[["ledger"]], FS_HC_LEDGER = .t[["ledger"]], FS_HC_TAG = trial,
              FS_RF_TAG = paste0(trial, "_", gsub("\\.", "_", gsub(",", "-", .ev("FS_RF_ELFS")))))
