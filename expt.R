@@ -61,6 +61,7 @@ if (file.exists(.devCurrent)) .libPaths(c(readLines(.devCurrent, n = 1L), .libPa
                   "PredictiveEcology/SpaDES.tools@development (HEAD)",
                   "PredictiveEcology/LandR@modsForFireSense (HEAD)",
                   "PredictiveEcology/clusters@development (HEAD)",
+                  "PredictiveEcology/forestInputs@development (HEAD)", # NRCan's new download host + browser user agent (#8, #9; 2026-12-09)
                   "FOR-CAST/fireregimetools@main (HEAD)", # burnSummaries/fireSense_summary floor >= 0.1.0.9012 (filter_fire_records); stable has 0.1.0.9008
                   "FOR-CAST/nrvtools@development (HEAD)", # NRV_summary floor >= 0.3.4.9003; stable has 0.3.4.9002
                   "PredictiveEcology/pemisc@development (HEAD)", # module floor >= 0.0.4.9016
