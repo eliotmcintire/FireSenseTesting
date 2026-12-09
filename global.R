@@ -177,6 +177,9 @@ inSim <- SpaDES.project::setupProject(
       fireSenseUtils.spreadFitLedgerFolder = if (isTRUE(.ledgerTesting)) fireSenseUtils::spreadFitLedgerFolder(testing = TRUE),
       fireSenseUtils.ignitionFitLedgerFolder = if (isTRUE(.ledgerTesting)) fireSenseUtils::ignitionFitLedgerFolder(testing = TRUE),
       reproducible.urlRemap = "https://raw.githubusercontent.com/PredictiveEcology/PredictiveEcology.org/main/scripts/arbutus_manifest_SCANFI_v2_clean.csv",
+      ## NRCan's download host (download-telecharger.services.geo.ca: CanLaD, Pre-CanLaD) answers 403 to a .tif
+      ## request unless it carries a full browser user agent (Eliot 2026-12-09)
+      reproducible.useragent = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
       clusters.deoptimConvergenceWindow = as.integer(.deoptimWindow), # DEoptim early stop: judge over 300 generations ...
       clusters.deoptimMinGenerations = as.integer(.deoptimMinGenerations), # ... and never before 350 (Eliot 2026-11-03; was 400/600 since 2026-10-16); wl<arm> trials 400/400 (2026-11-08)
       clusters.maxWorkersPerHost = site$maxWorkersPerHost,
