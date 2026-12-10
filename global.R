@@ -31,7 +31,7 @@ inSim <- SpaDES.project::setupProject(
                      # fitting window: vegetation is strictly before the fire year, so the first SCANFI V2 year
                      # (1985) feeds 1986; the end is the last year of historical climate.
                      # expt.R checks this line against climateData::latestHistoricalYear().
-                     .fireYears = c(1986L, 2024L),
+                     .fireYears = c(1986L, 2025L),
                      .spreadDoFit = FALSE,            # the spread fit (fireSense_dataPrepFit, fireSense_spreadFit). FALSE (default, no accidental fits): never fit,
                                                       # read the ledger (missing or empty: the latest production fits, fireSenseUtils::readFitLedger);
                                                       # NA: fit only if no ledger fit; TRUE: always refit. expt.R's fit steps set it (FS_RF_DOFIT*)

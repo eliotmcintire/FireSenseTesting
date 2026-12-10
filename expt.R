@@ -67,7 +67,7 @@ if (file.exists(.devCurrent)) .libPaths(c(readLines(.devCurrent, n = 1L), .libPa
                   "PredictiveEcology/pemisc@development (HEAD)", # module floor >= 0.0.4.9016
                   "PredictiveEcology/LandWebUtils@development (HEAD)", # NRV_summary reqdPkgs floor (>= 1.1.1: nationalReportingLayers, top_species); module floors are not installed by workers, so it must be listed here
                   "PredictiveEcology/filelock@main (HEAD)",
-                  "PredictiveEcology/climateData@modsForFireSense (HEAD)",
+                  "PredictiveEcology/climateData@development (HEAD)", # 3.0.0: ClimateNA v7.70, 1 arcmin, to 2025 (Eliot 2026-12-10); modsForFireSense had nothing more
                   "camillegiuliano/disturbanceMgmt@main (HEAD)", # removes the harvested cohorts (attribution runs, historicHarvest); its Remotes name LandR@development: check the dev library keeps LandR@modsForFireSense
                   "PredictiveEcology/quickPlot@development (HEAD)",
                   "googlesheets4", # the sheet-backed queue (a Suggests of SpaDES.project)
