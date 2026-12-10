@@ -15,5 +15,5 @@
   no hand-copied files, no edits on the GPSC.
 - Settings reach a job as queue columns (defaultDots), not environment variables read in `global.R`.
 - `modules/*` are git submodules on both machines, each at the head of the branch its run names (`branch =` in
-  `.gitmodules`). After a module merge, on mega: `git submodule update --remote modules/<m>`, commit the pointer, push;
-  on the GPSC: `git pull && git submodule update --init`. Never rsync or hand-copy module files.
+  `.gitmodules`). `expt.R` runs `git submodule update --init --remote` at every launch (Eliot 2026-12-10), so a module
+  merge needs nothing by hand; `git pull` is for the project's own files only. Never rsync or hand-copy module files.

@@ -42,6 +42,14 @@ if ("@CRAN@" %in% getOption("repos"))
 suppressWarnings(rm(.ELFind)) # a leftover from an earlier run in this session would override global.R's default
 
 ####################
+# Modules at the head of their branches (.gitmodules `branch =`), once per launch, before any worker exists; workers
+# source modules/ as it is. Until experiment*() takes a modules argument, this is how modules reach HEAD (Eliot
+# 2026-12-10): git pull is for the project's own files only. A job already running sources the updated modules too.
+####################
+if (system2("git", c("submodule", "update", "--init", "--remote")) != 0)
+  stop("git submodule update --init --remote failed; modules/ may be partly updated")
+
+####################
 # Install packages once, before any worker exists; workers only read the library.
 # Every launch installs: into a new dev library, never into one a running job uses.
 # @modsForFireSense branches = development + our open PRs (R/updateModsForFireSense.sh).
