@@ -375,6 +375,13 @@ for (.a in c("lp05c", "lp05sd1", "lp05csd1", "lp05p50sd1", "lp05a"))
                          FS_AGE_DISTURBANCE_SOURCES = "all", FS_RF_DOFIT_SPREAD = "FALSE", FS_RF_DOFIT_IGNITION = "NA")
 .trials[["natAgeISF"]] <- c(ledger = "_natAgeISF_20261130", .trials[["natAge"]][names(.trials[["natAge"]]) != "ledger"],
                             FS_IGNITION_SPATIAL_FIELD = "twoStage")
+## 2026-12-10 (Eliot): the Full Campaign baseline (campaign doc https://claude.ai/artifact/HAiRA8HH3EfbzcQMrJXAxi): ClimBaseline's
+## settings (lp05 spread, free signs, year SD capped at 1, CMDsm ignition year term, current escape) with the "all" stand-age
+## rule; ignition, escape and spread all refit, on the class-240 fix, Pre-CanLaD and ClimateNA v7.70 to 2025. Every ELF.
+## Production ledger folder (Eliot 2026-12-11): these fits replace nat as the production fits.
+.trials[["Baseline"]] <- c(ledger = "_Baseline_20261210",
+                           .trials[["ClimBaseline"]][!names(.trials[["ClimBaseline"]]) %in% c("ledger", "FS_LEDGER_TESTING")],
+                           FS_AGE_DISTURBANCE_SOURCES = "all", FS_LEDGER_TESTING = "FALSE")
 .varPart <- c(None = "none", Clim = "climate", Fuel = "fuel")
 for (.n in names(.varPart))
   .trials[[paste0("VarPart", .n)]] <- c(ledger = paste0("_VarPart", .n, "_20261125"),
@@ -831,25 +838,12 @@ if (identical(Sys.getenv("FS_SET"), "chain")) {
   if (identical(.elfsRun, "all")) .elfsRun <- .ELFinds # FS_RF_ELFS=all: every ELF of the map that is fitted (no Arctic, prairie or zero-fire ELF)
   if (!length(.trialsRun) || !all(.trialsRun %in% names(.trials))) stop("FS_SET=chain needs FS_TRIAL=<trials in .trials, comma-separated>")
   if (!length(.elfsRun)) stop("FS_SET=chain needs FS_RF_ELFS")
-  ## Slowest ELF first, so the long fits start at once instead of straggling: each ELF's longest earlier fit
-  ## (finished_at - started_at of its DONE fit_ rows) in the chain queues of this folder (FS_FIT_ORDER_FROM, a glob;
-  ## default every experiment_queue_chain_*.rds). ELFs with no earlier fit go first (assumed slow), in their given order.
-  .fitHours <- local({
-    qs <- Sys.glob(Sys.getenv("FS_FIT_ORDER_FROM", "experiment_queue_chain_*.rds"))
-    d <- do.call(rbind, lapply(qs, function(f) {
-      q <- tryCatch(readRDS(f), error = function(e) NULL)
-      if (is.null(q) || !all(c(".ELFind", ".group", "status", "started_at", "finished_at") %in% names(q))) return(NULL)
-      q <- q[grepl("^fit_", q$.group) & q$status == "DONE", ]
-      if (!NROW(q)) return(NULL)
-      data.frame(ELF = q$.ELFind, h = as.numeric(difftime(as.POSIXct(q$finished_at), as.POSIXct(q$started_at), units = "hours")))
-    }))
-    if (is.null(d) || !NROW(d)) return(setNames(numeric(0), character(0)))
-    d <- d[is.finite(d$h), ]
-    tapply(d$h, d$ELF, max)
-  })
-  .elfsRun <- .elfsRun[order(-ifelse(.elfsRun %in% names(.fitHours), .fitHours[.elfsRun], Inf), seq_along(.elfsRun))]
-  message("Chain order, slowest earlier fit first (hours; NA = no earlier fit): ",
-          paste0(.elfsRun, " (", round(.fitHours[.elfsRun], 1), ")", collapse = ", "))
+  ## Most fires first (Eliot 2026-12-09): each ELF's natural ignitions over fireYears, as fireSense_ELFs counts them (a
+  ## merged ELF sums its members). ELFs with no count go last, in their given order.
+  .fireCounts <- fireSenseUtils::runELFs(outs, whatOut = "fireCounts")
+  .elfsRun <- .elfsRun[order(-ifelse(.elfsRun %in% names(.fireCounts), .fireCounts[.elfsRun], -Inf), seq_along(.elfsRun))]
+  message("Chain order, most natural ignitions first (", .fireYearStart, "-", .fireYearEnd,
+          "; NA = no count): ", paste0(.elfsRun, " (", .fireCounts[.elfsRun], ")", collapse = ", "))
   ## "6.6.2=454G,all=294G": a value per ELF; "all" is the value of every ELF not named
   .perELF <- function(env) {
     kv <- strsplit(.split(Sys.getenv(env, "")), "="); v <- setNames(vapply(kv, `[`, "", 2L), vapply(kv, `[`, "", 1L))
