@@ -48,6 +48,11 @@ suppressWarnings(rm(.ELFind)) # a leftover from an earlier run in this session w
 ####################
 if (system2("git", c("submodule", "update", "--init", "--remote")) != 0)
   stop("git submodule update --init --remote failed; modules/ may be partly updated")
+## RULE (Eliot 2026-12-11): every package and module FireSense uses on modsForFireSense has all of its base
+## (development) merged in. The check lists each one; R/updateModsForFireSense.sh merges the base forward.
+if (system2("bash", c("R/updateModsForFireSense.sh", "--check")) != 0)
+  stop("a modsForFireSense branch is missing commits of its base (listed above), or is not in ",
+       "R/updateModsForFireSense.sh's CONFIG: merge the base in (R/updateModsForFireSense.sh <repo>), then launch")
 
 ####################
 # Install packages once, before any worker exists; workers only read the library.

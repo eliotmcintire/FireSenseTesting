@@ -17,3 +17,11 @@
 - `modules/*` are git submodules on both machines, each at the head of the branch its run names (`branch =` in
   `.gitmodules`). `expt.R` runs `git submodule update --init --remote` at every launch (Eliot 2026-12-10), so a module
   merge needs nothing by hand; `git pull` is for the project's own files only. Never rsync or hand-copy module files.
+
+## RULE: modsForFireSense branches (Eliot 2026-12-11)
+- A package or module that carries FireSense-only changes runs on its `modsForFireSense` branch (`expt.R` `@modsForFireSense`,
+  `.gitmodules` `branch = modsForFireSense`), and that branch must contain ALL of its base (`development`) before any launch.
+- `expt.R` enforces it: right after the submodule update it runs `R/updateModsForFireSense.sh --check`, which stops the launch if
+  a branch in use lacks commits of its base or is missing from the script's CONFIG. Fix by merging the base in
+  (`R/updateModsForFireSense.sh <repo>`, or by hand); a real code conflict goes to Eliot. Merge, never rebase.
+- A new `modsForFireSense` repo goes into the script's CONFIG in the same commit that starts using it.

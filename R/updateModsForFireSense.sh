@@ -25,6 +25,10 @@
 #
 # Usage:
 #   R/updateModsForFireSense.sh [--dry-run] [repo ...]     # no repo = every repo in CONFIG
+#   R/updateModsForFireSense.sh --check                    # merge nothing; exit 1 if a branch in use is behind
+# --check (expt.R runs it at every launch; Eliot 2026-12-11: "This should be a RULE"): every repo FireSense
+# installs @modsForFireSense (expt.R) or runs on modsForFireSense (.gitmodules) must be in CONFIG, and its
+# modsForFireSense must contain all of its base. Needs only git: no gh, no push.
 # Env:
 #   MODS_CACHE            default ~/GitHub/.modsForFireSense
 #   MODS_COMMIT_TRAILERS  extra lines appended to each merge commit message (e.g. Co-Authored-By:)
@@ -44,6 +48,9 @@ TRAILERS=${MODS_COMMIT_TRAILERS:-}
 # A PR based on another of our open PRs (stacked, with a Depends-on line) is included after that PR.
 # Automatic exclusions: draft PRs, head branch release/*, title containing "DO NOT MERGE" or
 # "diagnostic", and a PR whose base is neither the repo's base nor modsForFireSense.
+# NRV_summary: base is PredictiveEcology's development until FOR-CAST:development (164 commits, rewritten
+#   independently; see ~/claudeSessions/2026-11-19-extreme-fire-years/nrvsummary_merge_assessment.md) is merged
+#   by hand (Eliot 2026-12-11: it needs to be a merge). Then set the base back to FOR-CAST:development.
 # Excluded by hand:
 #   burnSummaries#12 (against modsForFireSense) is the reqdPkgs change of #10 again, older;
 #     with #10 merged it only conflicts on the reqdPkgs line.
@@ -53,7 +60,10 @@ climateData               development  -                     -
 climateYear               development  -                     -
 canClimateData            development  -                     -
 Biomass_summary           development  -                     -
-NRV_summary               FOR-CAST:development  -            -
+Biomass_core              development  -                     -
+Biomass_borealDataPrep    development  -                     -
+Biomass_speciesData       development  -                     -
+NRV_summary               development  -                     -
 burnSummaries             development  12                    -
 CBM_core                  development  -                     -
 CBM_dataPrep              development  -                     -
@@ -62,10 +72,12 @@ fireSense_summary         development  -                     -
 '
 
 DRYRUN=0
+CHECK=0
 SELECT=()
 for a in "$@"; do
   case "$a" in
     --dry-run) DRYRUN=1 ;;
+    --check) CHECK=1 ;;
     -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
     *) SELECT+=("$a") ;;
   esac
@@ -87,7 +99,7 @@ git_store() {
   fi
   dir=$CACHE/$repo
   if [[ ! -d $dir ]]; then
-    git clone -q --no-checkout "https://github.com/$ORG/$repo.git" "$dir" >&2 || return 1
+    git clone -q --no-checkout --filter=blob:none "https://github.com/$ORG/$repo.git" "$dir" >&2 || return 1
   fi
   echo "$dir origin"
 }
@@ -197,16 +209,10 @@ max_version() {
   log "Version $cur -> $top"
 }
 
-update_repo() {
-  local repo=$1 base=$2 exclude=$3 order=$4
-  local store gitdir remote wt start existed=0 merged=() skipped=() conflicts=() heads=() pushed="-"
-  echo "== $repo (base $base)"
-  store=$(git_store "$repo") || { SUMMARY+=("$repo|$base|-|clone failed|-"); return; }
-  read -r gitdir remote <<<"$store"
-  git -C "$gitdir" fetch -q --prune "$remote" || { SUMMARY+=("$repo|$base|-|fetch failed|-"); return; }
-
-  ## the base: a branch of the PredictiveEcology repo, or OWNER:branch of another owner's repo
-  local baseRemote=$remote baseBranch=$base owner r url
+## The base: a branch of the PredictiveEcology repo, or OWNER:branch of another owner's repo (its remote is added
+## and fetched). Echoes "<remote> <branch>"; nothing if the fetch fails.
+base_ref() {
+  local repo=$1 base=$2 gitdir=$3 remote=$4 owner r url baseRemote=$4 baseBranch=$2
   if [[ $base == *:* ]]; then
     owner=${base%%:*}; baseBranch=${base#*:}; baseRemote=
     for r in $(git -C "$gitdir" remote); do
@@ -217,8 +223,46 @@ update_repo() {
       baseRemote=$owner
       git -C "$gitdir" remote add "$baseRemote" "https://github.com/$owner/$repo.git"
     fi
-    git -C "$gitdir" fetch -q --prune "$baseRemote" || { SUMMARY+=("$repo|$base|-|fetch failed|-"); return; }
+    git -C "$gitdir" fetch -q --prune "$baseRemote" || return 1
   fi
+  echo "$baseRemote $baseBranch"
+}
+
+## --check: the repos FireSense uses on modsForFireSense, from .gitmodules and expt.R in this project
+check_all() {
+  local proj used repo base exclude order store gitdir remote baseRemote baseBranch behind bad=0
+  proj=$(cd "$(dirname "$0")/.." && pwd)
+  used=$( { git config -f "$proj/.gitmodules" --get-regexp '^submodule\..*\.branch$' |
+              awk '$2 == "modsForFireSense" {print $1}' | sed 's/^submodule\.\(.*\)\.branch$/\1/' |
+              while read -r name; do git config -f "$proj/.gitmodules" "submodule.$name.url"; done |
+              sed 's#\.git$##; s#.*/##'
+            grep -o "$ORG/[A-Za-z0-9._]*@$BRANCH" "$proj/expt.R" | sed "s#^$ORG/##; s#@.*##"; } | sort -u)
+  for repo in $used; do
+    read -r _ base _ <<<"$(awk -v r="$repo" '$1 == r' <<<"$CONFIG")"
+    if [[ -z ${base:-} ]]; then echo "$repo: runs on $BRANCH but is not in CONFIG of $0"; bad=1; continue; fi
+    store=$(git_store "$repo") || { echo "$repo: clone failed"; bad=1; continue; }
+    read -r gitdir remote <<<"$store"
+    git -C "$gitdir" fetch -q --prune "$remote" || { echo "$repo: fetch failed"; bad=1; continue; }
+    read -r baseRemote baseBranch <<<"$(base_ref "$repo" "$base" "$gitdir" "$remote")" || true
+    [[ -n ${baseRemote:-} ]] || { echo "$repo: fetch of $base failed"; bad=1; continue; }
+    behind=$(git -C "$gitdir" rev-list --count "$remote/$BRANCH..$baseRemote/$baseBranch")
+    if (( behind > 0 )); then echo "$repo: $BRANCH lacks $behind commit(s) of $base"; bad=1
+    else echo "$repo: $BRANCH contains $base"; fi
+  done
+  return $bad
+}
+
+update_repo() {
+  local repo=$1 base=$2 exclude=$3 order=$4
+  local store gitdir remote wt start existed=0 merged=() skipped=() conflicts=() heads=() pushed="-"
+  echo "== $repo (base $base)"
+  store=$(git_store "$repo") || { SUMMARY+=("$repo|$base|-|clone failed|-"); return; }
+  read -r gitdir remote <<<"$store"
+  git -C "$gitdir" fetch -q --prune "$remote" || { SUMMARY+=("$repo|$base|-|fetch failed|-"); return; }
+
+  local baseRemote baseBranch
+  read -r baseRemote baseBranch <<<"$(base_ref "$repo" "$base" "$gitdir" "$remote")" || true
+  [[ -n $baseRemote ]] || { SUMMARY+=("$repo|$base|-|fetch failed|-"); return; }
 
   if git -C "$gitdir" rev-parse -q --verify "refs/remotes/$remote/$BRANCH" >/dev/null; then
     existed=1; start=$remote/$BRANCH
@@ -291,6 +335,8 @@ update_repo() {
   [[ ${#skipped[@]} -gt 0 ]] && m="$m; excluded ${skipped[*]}"
   SUMMARY+=("$repo|$base|$m|$c|$pushed")
 }
+
+if (( CHECK )); then check_all; exit $?; fi
 
 while read -r repo base exclude order; do
   [[ -z ${repo:-} || $repo == \#* ]] && continue
