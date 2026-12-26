@@ -5,7 +5,7 @@
 ##   FS_SET=fit [FS_NRV_ELFS=...|all] [FS_AFTER_QUEUE=<phase-1 queue>] Rscript expt.R   (fit every ELF: phases 1 + 2)
 ##   FS_SET=phase1 [FS_NRV_ELFS=...|all] [FS_FIT_QUEUE=<fit queue>] Rscript expt.R   (inputs and caches only, ahead of the fits:
 ##     same order as the fits; skips any ELF the fit queue has claimed)
-##   FS_SET=hindcast FS_HC_ELFS=4.1,14.4 [FS_HC_LEDGER=_boundfix_rep81] [FS_HC_IGNITIONS=observedEscapes] [FS_HC_ALLSETS=TRUE] [FS_HC_YEAR_EFFECTS=fitted] Rscript expt.R
+##   FS_SET=hindcast FS_HC_ELFS=4.1,14.4 [FS_HC_LEDGER=_boundfix_rep81] [FS_HC_ALLSETS=TRUE] Rscript expt.R
 ##     [FS_HC_REPLAY_SAVE=TRUE]: the hindcast also saves its replay files (reference for FS_SET=fasthc; needs FS_HC_ALLSETS=TRUE)
 ##   FS_SET=fasthc FS_HC_ELFS=6.6.2 FS_FASTHC_FROM=<reference hindcast folder suffix> FS_FASTHC_TAG=<tag> [FS_FASTHC_SETS=<.rds|.csv>]
 ##     [FS_FASTHC_REPS=<reps per set>] [FS_HC_LEDGER=...] Rscript expt.R   (replay hindcast: dataPrepPredict, spreadPredict, burn, summary,
@@ -119,8 +119,7 @@ if (!identical(.globalYears, c(.fireYearStart, .fireYearEnd)))
 ## Spread-fit trials. FS_TRIAL=<name> gives that trial's FS_* values (a value in the environment wins; see .step()), so its fit,
 ## hindcast and score use one ledger and one set of settings. Fit queues are refit_<name>_<ELF>, hindcast queues
 ## hindcast_<name>_<ELF>, the score queue score_<name>.
-.trialBase <- c(FS_FIRE_CAUSES = "natural,unknown", FS_SPREAD_GATE_REFUSAL = "simulate", FS_SPREAD_REPS = "100",
-                FS_SPREAD_INITPOP_METHOD = "emulator", FS_SPREAD_TESTS = "crps",
+.trialBase <- c(FS_SPREAD_INITPOP_METHOD = "emulator",
                 FS_SPREAD_CRPS_WEIGHTS = "fire=1,adTest=0.34,areaDist=2.6,totalArea=164,top10=16.5,annualArea=520",
                 FS_HC_ALLSETS = "TRUE", FS_HC_WORKERS = "13", FS_HC_AFTER_FITS = "TRUE")
 .trials <- list(
@@ -478,18 +477,14 @@ for (.n in names(.varPart))
                         reps = as.integer(.split(.ev("FS_HC_SETS", if (isTRUE(as.logical(.ev("FS_HC_ALLSETS", "FALSE")))) "1" else "1,2,3,4,5"))),
                         hindcastYears = .hcYears,
                         ledgerSuffix = .ev("FS_HC_LEDGER"), # "" = production ledger
-                        hcIgnitions = if (nzchar(.ev("FS_HC_IGNITIONS"))) .ev("FS_HC_IGNITIONS"), # unset: drawn ("predicted"); "observedEscapes": spread the observed escapes
                         spreadCovariates = if (nzchar(.ev("FS_SPREAD_COVARIATES"))) .ev("FS_SPREAD_COVARIATES"), # a hindcast of a null fit ("none") builds the same intercept-only formula
-                        spreadClimateSplit = if (nzchar(.ev("FS_SPREAD_CLIMATE_SPLIT"))) .ev("FS_SPREAD_CLIMATE_SPLIT"), # unset: the module default (FALSE); "TRUE": between-year + within-year climate terms
                         ## the hindcast rebuilds inputs and checks the stored fits against these settings, so it needs the fit's values
                         spreadClimateCurve = if (nzchar(.ev("FS_SPREAD_CLIMATE_CURVE"))) .ev("FS_SPREAD_CLIMATE_CURVE"), # same value as the fit
-                        ignitionYearClimate = if (nzchar(.ev("FS_IGNITION_YEAR_CLIMATE"))) .ev("FS_IGNITION_YEAR_CLIMATE"), # same value as the fit
                         ignitionSpatialField = if (nzchar(.ev("FS_IGNITION_SPATIAL_FIELD"))) .ev("FS_IGNITION_SPATIAL_FIELD"), # unset: the module default ("none"); "twoStage": a smooth spatial field on top of the ignition fit (ignitionFit#65); hindcasts need the same value, or the stored fit is refit
                         ageDisturbanceSources = if (nzchar(.ev("FS_AGE_DISTURBANCE_SOURCES"))) .ev("FS_AGE_DISTURBANCE_SOURCES"), # unset: Biomass_borealDataPrep default ("NFDB"); "all": NFDB, NBAC and CanLaD incl. harvest set stand age and youngAge (BbDP#159, dataPrepFit#121, dataPrepPredict#52); hindcasts need the same value
                         escapeYearClimate = if (nzchar(.ev("FS_ESCAPE_YEAR_CLIMATE"))) .ev("FS_ESCAPE_YEAR_CLIMATE"), # same value as the fit
                         yearClimateShape = if (nzchar(.ev("FS_YEAR_CLIMATE_SHAPE"))) .ev("FS_YEAR_CLIMATE_SHAPE"), # same value as the fit
                         yearClimateWeights = if (nzchar(.ev("FS_YEAR_CLIMATE_WEIGHTS"))) .ev("FS_YEAR_CLIMATE_WEIGHTS"), # same value as the fit
-                        fireCauses = if (nzchar(.ev("FS_FIRE_CAUSES"))) .ev("FS_FIRE_CAUSES"), # unset: the module defaults; e.g. "natural,unknown" (same value as the fit's)
                         n_workers = as.integer(.ev("FS_HC_WORKERS", "12")),
                         refit = FALSE,
                         predict = TRUE)
@@ -503,35 +498,14 @@ for (.n in names(.varPart))
                         onlyELFs = .split(.ev("FS_RF_ELFS")),
                         reps = as.integer(.ev("FS_RF_REP", "1")),
                         ledgerSuffix = .ev("FS_RF_SUFFIX", ""),
-                        spreadLink = if (nzchar(.ev("FS_SPREAD_LINK"))) .ev("FS_SPREAD_LINK"), # unset: the module default
                         spreadCovariates = if (nzchar(.ev("FS_SPREAD_COVARIATES"))) .ev("FS_SPREAD_COVARIATES"), # unset: the module default ("all"); "none" = intercept-only spread (the null arm)
-                        spreadClimateSplit = if (nzchar(.ev("FS_SPREAD_CLIMATE_SPLIT"))) .ev("FS_SPREAD_CLIMATE_SPLIT"), # unset: the module default (FALSE); "TRUE": between-year + within-year climate terms
-                        saveFitTables = if (nzchar(.ev("FS_SAVE_FIT_TABLES"))) .ev("FS_SAVE_FIT_TABLES"), # unset: none; "ignition,escape": dataPrepFit writes those fit tables to outputPath (fireSense_dataPrepFit#119)
-                        spreadLowerAsymptote = if (nzchar(.ev("FS_SPREAD_LOWER_ASYMPTOTE"))) .ev("FS_SPREAD_LOWER_ASYMPTOTE"), # unset: the module default lowerAsymptote (0.13); "0.001" = the minimum
-                        spreadRichardsNu = if (nzchar(.ev("FS_SPREAD_RICHARDS_NU"))) .ev("FS_SPREAD_RICHARDS_NU"), # unset: the module default richardsNu (0.5); "0" = Gompertz
-                        spreadWeighted = if (nzchar(.ev("FS_SPREAD_WEIGHTED"))) .ev("FS_SPREAD_WEIGHTED"), # unset: the module default (FALSE)
-                        spreadGateRefusal = if (nzchar(.ev("FS_SPREAD_GATE_REFUSAL"))) .ev("FS_SPREAD_GATE_REFUSAL"), # unset: the module default ("minLik"); "simulate": a gate-refused year is still simulated and scored
-                        spreadReps = if (nzchar(.ev("FS_SPREAD_REPS"))) .ev("FS_SPREAD_REPS"), # unset: the module default objfunFireReps
                         spreadCrpsWeights = if (nzchar(.ev("FS_SPREAD_CRPS_WEIGHTS"))) .ev("FS_SPREAD_CRPS_WEIGHTS"), # unset: fireSenseUtils::crpsWeightsDefault(); "fire=1,adTest=0.34,..."
-                        fireCauses = if (nzchar(.ev("FS_FIRE_CAUSES"))) .ev("FS_FIRE_CAUSES"), # unset: the module defaults; e.g. "natural,unknown" (ignition, escape and spread fits)
-                        ignitionYearClimate = if (nzchar(.ev("FS_IGNITION_YEAR_CLIMATE"))) .ev("FS_IGNITION_YEAR_CLIMATE"), # unset: the module default ("CMDsm"); "none": no year-level climate term (ignitionFit#61)
                         ignitionSpatialField = if (nzchar(.ev("FS_IGNITION_SPATIAL_FIELD"))) .ev("FS_IGNITION_SPATIAL_FIELD"), # unset: the module default ("none"); "twoStage": a smooth spatial field on top of the ignition fit (ignitionFit#65); hindcasts need the same value, or the stored fit is refit
                         ageDisturbanceSources = if (nzchar(.ev("FS_AGE_DISTURBANCE_SOURCES"))) .ev("FS_AGE_DISTURBANCE_SOURCES"), # unset: Biomass_borealDataPrep default ("NFDB"); "all": NFDB, NBAC and CanLaD incl. harvest set stand age and youngAge (BbDP#159, dataPrepFit#121, dataPrepPredict#52); hindcasts need the same value
-                        ignitionXgb = if (nzchar(.ev("FS_IGNITION_XGB"))) .ev("FS_IGNITION_XGB"), # unset: the module defaults; e.g. "xgbMaxDepth=5,xgbLearningRate=0.05,xgbNrounds=1500,xgbEarlyStopping=50"
-                        spreadTests = if (nzchar(.ev("FS_SPREAD_TESTS"))) .ev("FS_SPREAD_TESTS"), # unset: the module default DEoptimTests
-                        spreadInitialPop = if (nzchar(.ev("FS_SPREAD_INITIALPOP"))) .ev("FS_SPREAD_INITIALPOP"), # unset: the module default start
                         spreadInitialPopMethod = if (nzchar(.ev("FS_SPREAD_INITPOP_METHOD"))) .ev("FS_SPREAD_INITPOP_METHOD"), # unset: the module default ("calibration")
                         spreadSdBounds = if (nzchar(.ev("FS_SPREAD_SD_BOUNDS"))) .ev("FS_SPREAD_SD_BOUNDS"), # unset: the module default c(0, 10); "0,1" caps the year-effect SD at 1; "NA" = no year effect
-                        spreadFireSdBounds = if (nzchar(.ev("FS_SPREAD_FIRE_SD_BOUNDS"))) .ev("FS_SPREAD_FIRE_SD_BOUNDS"), # unset: the module default c(0, 10) (whole-landscape fits); "NA" = no per-fire effect
-                        prepAreaMult = if (nzchar(.ev("FS_PREP_AREA_MULT"))) .ev("FS_PREP_AREA_MULT"), # unset: the module default (10 * multiplier(size)); "40" = buffers 4x as large
-                        spreadSizeLikDf = if (nzchar(.ev("FS_SPREAD_SIZELIK_DF"))) .ev("FS_SPREAD_SIZELIK_DF"), # unset: the module default sizeLikDf (5); "30" = per-fire t likelihood with df 30
                         wholeLandscape = if (nzchar(.ev("FS_WHOLE_LANDSCAPE"))) .ev("FS_WHOLE_LANDSCAPE"), # unset: buffered fit; "TRUE": every fire spreads on the whole ELF (whole-ELF covariate tables from dataPrepFit)
-                        spreadPowerLawShape = if (nzchar(.ev("FS_SPREAD_POWERLAW_SHAPE"))) .ev("FS_SPREAD_POWERLAW_SHAPE"), # unset: the module default powerLawShape (1); e.g. "2" = sharper rise of the power-law link toward p_c
-                        spreadPcAtP50 = if (nzchar(.ev("FS_SPREAD_PC_AT_P50"))) as.logical(.ev("FS_SPREAD_PC_AT_P50")), # unset: the module default (FALSE); TRUE: p_c fixed at p50 (spreadFit#141)
-                        spreadClimate = if (nzchar(.ev("FS_SPREAD_CLIMATE"))) .ev("FS_SPREAD_CLIMATE"), # unset: the module default ("predictor"); "ceiling": climate moves the power-law ceiling toward p50
-                        spreadCoefSigns = if (nzchar(.ev("FS_SPREAD_COEF_SIGNS"))) .ev("FS_SPREAD_COEF_SIGNS"), # unset: the module default ("free"); "constrained": drought and fuel terms >= 0, youngAge <= 0
                         annualAreaYearWeights = if (nzchar(.ev("FS_SPREAD_ANNUAL_YEAR_WEIGHTS"))) .ev("FS_SPREAD_ANNUAL_YEAR_WEIGHTS"), # unset: the module default ("equal"); "climate": extreme-climate years count more in the annual-area term
-                        annualClimateCovariate = if (nzchar(.ev("FS_SPREAD_ANNUAL_CLIMATE"))) .ev("FS_SPREAD_ANNUAL_CLIMATE"), # unset: the module default ("CMDsm"); the climate covariate behind annualAreaYearWeights and crpsWeights climateSlope
                         spreadClimateCurve = if (nzchar(.ev("FS_SPREAD_CLIMATE_CURVE"))) .ev("FS_SPREAD_CLIMATE_CURVE"), # unset: the module default (FALSE); "TRUE": extra softplus curve term per spread climate variable (dataPrepFit)
                         escapeYearClimate = if (nzchar(.ev("FS_ESCAPE_YEAR_CLIMATE"))) .ev("FS_ESCAPE_YEAR_CLIMATE"), # unset: the module default (NA, no escape year-climate term); e.g. "CMDsm"
                         yearClimateShape = if (nzchar(.ev("FS_YEAR_CLIMATE_SHAPE"))) .ev("FS_YEAR_CLIMATE_SHAPE"), # unset: the module default ("loglinear"); "logistic": S-curve of both ignition year climate terms
@@ -546,7 +520,6 @@ for (.n in names(.varPart))
                         onlyELFs = .split(.ev("FS_HC_ELFS", "4.1")), # a single row; the job reads every ELF found
                         reps = 1L,
                         ledgerSuffix = .ev("FS_HC_LEDGER"),
-                        hcIgnitions = if (nzchar(.ev("FS_HC_IGNITIONS"))) .ev("FS_HC_IGNITIONS"), # scores the observedEscapes hindcast (its own folders)
                         n_workers = 1L,
                         refit = FALSE,
                         predict = FALSE,
@@ -598,50 +571,24 @@ for (.n in names(.varPart))
     expt$.ignitionDoFit <- as.logical(.ev("FS_RF_DOFIT_IGNITION", .doFitBoth))
   }
   if (nzchar(.phaseSetup$ledgerSuffix %||% "")) expt$.spreadFitFileSuffix <- .phaseSetup$ledgerSuffix
-  if (!is.null(.phaseSetup$spreadLink)) expt$.spreadLink <- .phaseSetup$spreadLink
   if (!is.null(.phaseSetup$spreadCovariates)) expt$.spreadCovariates <- .phaseSetup$spreadCovariates
-  if (!is.null(.phaseSetup$spreadClimateSplit)) expt$.spreadClimateSplit <- .phaseSetup$spreadClimateSplit
-  if (!is.null(.phaseSetup$saveFitTables)) expt$.saveFitTables <- .phaseSetup$saveFitTables
-  if (!is.null(.phaseSetup$ignitionXgb)) expt$.ignitionXgb <- .phaseSetup$ignitionXgb
-  if (!is.null(.phaseSetup$ignitionYearClimate)) expt$.ignitionYearClimate <- .phaseSetup$ignitionYearClimate
   if (!is.null(.phaseSetup$ignitionSpatialField)) expt$.ignitionSpatialField <- .phaseSetup$ignitionSpatialField
   if (!is.null(.phaseSetup$ageDisturbanceSources)) expt$.ageDisturbanceSources <- .phaseSetup$ageDisturbanceSources
-  if (!is.null(.phaseSetup$spreadLowerAsymptote)) expt$.spreadLowerAsymptote <- .phaseSetup$spreadLowerAsymptote
-  if (!is.null(.phaseSetup$spreadRichardsNu)) expt$.spreadRichardsNu <- .phaseSetup$spreadRichardsNu
-  if (!is.null(.phaseSetup$spreadWeighted)) expt$.spreadWeighted <- .phaseSetup$spreadWeighted
-  if (!is.null(.phaseSetup$spreadGateRefusal)) expt$.spreadGateRefusal <- .phaseSetup$spreadGateRefusal
-  if (!is.null(.phaseSetup$spreadReps)) expt$.spreadReps <- .phaseSetup$spreadReps
   if (!is.null(.phaseSetup$spreadCrpsWeights)) expt$.spreadCrpsWeights <- .phaseSetup$spreadCrpsWeights
-  if (!is.null(.phaseSetup$spreadTests)) expt$.spreadTests <- .phaseSetup$spreadTests
-  if (!is.null(.phaseSetup$spreadInitialPop)) expt$.spreadInitialPop <- .phaseSetup$spreadInitialPop
   if (!is.null(.phaseSetup$spreadInitialPopMethod)) expt$.spreadInitialPopMethod <- .phaseSetup$spreadInitialPopMethod
   if (!is.null(.phaseSetup$spreadSdBounds)) expt$.spreadSdBounds <- .phaseSetup$spreadSdBounds
-  if (!is.null(.phaseSetup$spreadFireSdBounds)) expt$.spreadFireSdBounds <- .phaseSetup$spreadFireSdBounds
-  if (!is.null(.phaseSetup$prepAreaMult)) expt$.prepAreaMult <- .phaseSetup$prepAreaMult
-  if (!is.null(.phaseSetup$spreadSizeLikDf)) expt$.spreadSizeLikDf <- .phaseSetup$spreadSizeLikDf
   if (!is.null(.phaseSetup$wholeLandscape)) expt$.wholeLandscape <- as.logical(.phaseSetup$wholeLandscape)
-  if (!is.null(.phaseSetup$spreadPowerLawShape)) expt$.spreadPowerLawShape <- .phaseSetup$spreadPowerLawShape
-  if (!is.null(.phaseSetup[["spreadClimate"]])) expt$.spreadClimate <- .phaseSetup[["spreadClimate"]] # [[ ]]: $ partial-matched spreadClimateSplit (2026-11-21 to 11-22)
-  if (!is.null(.phaseSetup$spreadPcAtP50)) expt$.spreadPcAtP50 <- .phaseSetup$spreadPcAtP50
-  if (!is.null(.phaseSetup$spreadCoefSigns)) expt$.spreadCoefSigns <- .phaseSetup$spreadCoefSigns
   if (!is.null(.phaseSetup$annualAreaYearWeights)) expt$.annualAreaYearWeights <- .phaseSetup$annualAreaYearWeights
-  if (!is.null(.phaseSetup$annualClimateCovariate)) expt$.annualClimateCovariate <- .phaseSetup$annualClimateCovariate
   if (!is.null(.phaseSetup$spreadClimateCurve)) expt$.spreadClimateCurve <- .phaseSetup$spreadClimateCurve
   if (!is.null(.phaseSetup$escapeYearClimate)) expt$.escapeYearClimate <- .phaseSetup$escapeYearClimate
   if (!is.null(.phaseSetup$yearClimateShape)) expt$.yearClimateShape <- .phaseSetup$yearClimateShape
   if (!is.null(.phaseSetup$yearClimateWeights)) expt$.yearClimateWeights <- .phaseSetup$yearClimateWeights
-  if (!is.null(.phaseSetup$hcIgnitions)) expt$.hcIgnitions <- .phaseSetup$hcIgnitions
   if (isTRUE(.phaseSetup$hcAllSets)) expt$.hcAllSets <- TRUE
   ## FS_HC_REPLAY_SAVE=TRUE: a hindcast saves its replay files (dataPrepPredict, burn replaySave) for FS_SET=fasthc
   if (isTRUE(as.logical(.ev("FS_HC_REPLAY_SAVE", "FALSE")))) expt$.hcReplaySave <- TRUE
-  ## FS_HC_YEAR_EFFECTS=fitted: a hindcast uses each fit year's fitted ignition/escape multipliers instead of a draw (fireSense_burn yearEffects)
-  if (nzchar(.ev("FS_HC_YEAR_EFFECTS"))) expt$.hcYearEffects <- .ev("FS_HC_YEAR_EFFECTS")
-  if (!is.null(.phaseSetup$fireCauses)) expt$.fireCauses <- .phaseSetup$fireCauses
-  ## Biomass_core cohort-reduction options (#131), e.g. FS_COHORT_REMOVE_SUPPRESSED=0.01,0.75 FS_COHORT_ESTABLISHMENT_LIMIT=20,5;
+  ## Biomass_core cohort-reduction option (#131), e.g. FS_COHORT_ESTABLISHMENT_LIMIT=20,5;
   ## NRV rows only: a fit's Biomass_core keeps its cache keys (hindcasts do not run Biomass_core)
   if (identical(.set, "nrv")) {
-    if (nzchar(.ev("FS_COHORT_REMOVE_SUPPRESSED"))) expt$.cohortRemoveSuppressed <- .ev("FS_COHORT_REMOVE_SUPPRESSED")
-    if (nzchar(.ev("FS_COHORT_SQUASH"))) expt$.cohortSquash <- .ev("FS_COHORT_SQUASH")
     if (nzchar(.ev("FS_COHORT_ESTABLISHMENT_LIMIT"))) expt$.cohortEstablishmentLimit <- .ev("FS_COHORT_ESTABLISHMENT_LIMIT")
   }
   ## the phase and the run's diagnostics are columns, so a worker reads them as global.R's defaultDots

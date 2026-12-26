@@ -6,7 +6,7 @@ site <- source("site.R", local = TRUE)$value
 # tmux panes report interactive() == TRUE; batch workers run inside tmux
 userInteractive <- interactive() && !nzchar(Sys.getenv("TMUX"))
 
-## "a=1,b=2" -> list(a = 1, b = 2): the numeric key=value settings of a queue column (.spreadCrpsWeights, .ignitionXgb)
+## "a=1,b=2" -> list(a = 1, b = 2): the numeric key=value settings of a queue column (.spreadCrpsWeights)
 numKV <- function(x) {kv <- strsplit(strsplit(x, ",")[[1]], "="); as.list(setNames(as.numeric(vapply(kv, `[`, "", 2L)), vapply(kv, `[`, "", 1L)))}
 
 ## Attribution runs (.attrib, expt.R FS_SET=attrib), arms A and B (observed fires): the parent modules without the two that predict
@@ -36,7 +36,6 @@ inSim <- SpaDES.project::setupProject(
                                                       # read the ledger (missing or empty: the latest production fits, fireSenseUtils::readFitLedger);
                                                       # NA: fit only if no ledger fit; TRUE: always refit. expt.R's fit steps set it (FS_RF_DOFIT*)
                      .ignitionDoFit = FALSE,          # the ignition and escape fits (fireSense_ignitionFit), as .spreadDoFit
-                     .spreadFitMode = "fit",          # or "fit,validate"
                      .heldOutFold = NA_integer_,      # 1 or 2 fits only that fold
                      .spreadProfileAt = NA_character_, # NA: off; e.g. "-20,-10,0,10,20": the job fits nothing and profiles the ledger's spread fit at these values (fireSense_spreadFit mode "profile")
                      .spreadProfileCoefs = NA_character_, # with .spreadProfileAt: NA every covariate coefficient; "fuel" the fuel biomass ones; or names, comma-separated
@@ -45,32 +44,14 @@ inSim <- SpaDES.project::setupProject(
                      .acceptUrlChange = FALSE,        # TRUE (FS_ACCEPT_URL_CHANGE, one launch only): keep a local file whose sidecar names another url if it passes CHECKSUMS.txt (reproducible#744)
                      .ledgerTesting = FALSE,          # FALSE: fireSenseUtils' default fit-ledger Drive folders (production); TRUE (FS_LEDGER_TESTING, experiments): each ledger's "testing" folder, so spread and ignition fits, and latestSpreadFits, read and write there
                      .spreadCovariates = NA_character_, # NA: the module default ("all"); "none": intercept-only spread formula; "fuel"/"climate": one group only (fireSense_dataPrepFit spreadCovariates; the null arm)
-                     .spreadClimateSplit = NA,        # NA: the module default (FALSE); TRUE: the spread climate as a between-year and a within-year term (fireSense_dataPrepFit spreadClimateSplit)
-                     .saveFitTables = NA,             # NA: none; "ignition,escape": dataPrepFit writes those fit tables (fireSense_dataPrepFit#119)
-                     .spreadLink = NA_character_,     # NA: the module default ("powerLaw"); or "ceiling", "climateOutside", "powerLawSmooth", "richards"
-                     .spreadLowerAsymptote = NA_character_, # NA: the module default lowerAsymptote (fireSenseUtils::spreadProbFloor, 0.13); links "powerLawSmooth" and "richards" only, at least fireSenseUtils::spreadLowerAsymptoteMin
-                     .spreadRichardsNu = NA_character_, # NA: the module default richardsNu (0.5); link "richards" only; "0" = Gompertz
-                     .spreadWeighted = NA_character_, # NA: the module default (FALSE, every fire weighs 1); or "log", "sqrt" (fireSenseUtils sizeWeight())
-                     .spreadGateRefusal = NA_character_, # NA: the module default ("minLik"); "simulate": gate-refused years are simulated and scored
-                     .spreadReps = NA_character_, # NA: the module default objfunFireReps; e.g. "100"
                      .spreadCrpsWeights = NA_character_, # NA: fireSenseUtils::crpsWeightsDefault(); e.g. "fire=1,adTest=0.34,areaDist=2.6,totalArea=164,top10=16.5"
-                     .spreadTests = NA_character_,    # NA: the module default DEoptimTests; or e.g. "SNLL_FS,pitAD" (comma-separated)
-                     .spreadInitialPop = NA_character_, # NA: the module default (DEoptim draws, or calibration passing sets); or an .rds matrix, NP x names(lower)
                      .spreadInitialPopMethod = NA_character_, # NA: the module default ("calibration"); or "emulator" (fireSense_spreadFit#98)
                      .spreadSdBounds = NA_character_, # NA: the module default (0,10); or e.g. "0,1" (bounds of the year-effect SD); "NA": no year effect
-                     .spreadFireSdBounds = NA_character_, # NA: the module default (0,10; whole-landscape fits only); or e.g. "0,1" (bounds of the per-fire SD); "NA": no per-fire effect
-                     .prepAreaMult = NA_character_,   # NA: the module default (10 * multiplier(size)); or e.g. "40": the fit buffers' multiplier
-                     .spreadPowerLawShape = NA_character_, # NA: the module default powerLawShape (1); or e.g. "2" (curvature of the power-law spread link)
-                     .spreadPcAtP50 = NA,             # NA: the module default powerLawPcAtP50 (FALSE); TRUE: p_c fixed at the calibrated p50 (spreadFit#141)
-                     .spreadClimate = NA_character_,  # NA: the module default spreadClimate ("predictor"); "ceiling": climate moves the power-law ceiling toward p50 (spreadFit#140)
-                     .spreadCoefSigns = NA_character_, # NA: the module default coefSigns ("free"); "constrained": drought and fuel terms >= 0, youngAge <= 0 (the sign rules before spreadFit#143)
-                     .spreadSizeLikDf = NA_character_, # NA: the module default sizeLikDf (5); or e.g. "30" (df of the per-fire t size likelihood)
                      .deoptimWindow = 300L,           # DEoptim early stop: generations over which the population median must stop improving (clusters.deoptimConvergenceWindow)
                      .deoptimMinGenerations = 350L,   # DEoptim early stop: never before this many generations (clusters.deoptimMinGenerations)
                      .wholeLandscape = NA,            # NA/FALSE: buffered spread fit; TRUE: every fire spreads on the whole ELF (fireSense_spreadFit wholeLandscapeSpread + fireSense_dataPrepFit wholeLandscapeSpreadCovariates)
                      .hindcastYear = NA_integer_,     # a SCANFI year makes this job a hindcast
                      .hcAllSets = FALSE,              # TRUE: one hindcast job runs every fitted spread parameter set, 20 reps (5 sets x 4; fireSense_spreadPredict paramSetByReplicate)
-                     .hcIgnitions = NA_character_,    # NA: the module default ("predicted"); "observedEscapes": a hindcast spreads each year's observed escapes (spread alone)
                      .hcReplaySave = FALSE,           # TRUE: a hindcast saves its replay files (dataPrepPredict, burn replaySave), the reference of a replay hindcast (expt.R FS_SET=fasthc)
                      .replayFrom = NA_character_,     # a replay hindcast (FS_SET=fasthc): the reference job's folder; its covariates and ignitions are replayed, only spread is run
                      .fastTag = NA_character_,        # a replay hindcast and its score: the folder is hindcast<ledger>_fast<tag>
@@ -79,26 +60,19 @@ inSim <- SpaDES.project::setupProject(
                      .covariateFrom = NA_character_,  # a score of a replay hindcast: the reference hindcast folder its climate covariate is read from (fireSimulator_validation covariatePath)
                      .scoreBySet = NA,                # fireSimulator_validation bySet: NA scores by set when the runs hold more than one set
                      .attrib = NA_character_,         # NA: not an attribution run; "A"-"D": the vegetation from SCANFI 1985 to the last fire year, A observed fires + observed harvest, B observed fires only, C simulated fires + observed harvest, D simulated fires only
-                     .hcYearEffects = NA_character_,  # NA: the module default ("draw"); "fitted": a hindcast uses each fit year's fitted ignition/escape multipliers (fireSense_burn yearEffects; fits from fireSense_ignitionFit >= 1.2.0.9013)
                      ## Phase 4 (expt.R's FS_SET=score): the job runs fireSimulator_validation alone. It scores the hindcasts of every
                      ## ELF that has finished all .hcYears, pooled, and writes wave1.rds, wave1_results.csv and validation.html
                      .score = FALSE,
                      .hcYears = paste(1986:2024, collapse = ","), # the years scored (expt.R FS_HC_YEARS)
                      .scoreSkip = NA_character_,      # ELFs left out of the scoring, comma-separated
-                     .cohortRemoveSuppressed = NA_character_,   # NA: off; "relativeB,minAgeFrac" e.g. "0.01,0.75" (Biomass_core#131)
-                     .cohortSquash = NA_character_,             # NA: off; "interval,width[,width...]" e.g. "100,20" (breaks LandR-CBM)
                      .cohortEstablishmentLimit = NA_character_, # NA: off; "interval,minCohorts" e.g. "20,5"
                      .ageDisturbanceSources = NA_character_, # NA: Biomass_borealDataPrep default ("NFDB"); "all": NFDB + NBAC + CanLaD (incl. harvest) set stand age and youngAge (BbDP#159)
                      .ignitionSpatialField = NA_character_, # NA: the module default ("none"); "twoStage": spatial field on the ignition fit (ignitionFit#65)
-                     .ignitionYearClimate = NA_character_, # NA: the module default ignitionYearClimate ("CMDsm", ignitionFit#61); "none": no year-level climate term; or a climate column
                      .escapeYearClimate = NA_character_, # NA: the module default (no escape year-climate term); or a climate column, e.g. "CMDsm" (ignitionFit)
                      .yearClimateShape = NA_character_, # NA: the module default ("loglinear"); "logistic": S-curve for both ignition year-climate terms
                      .yearClimateWeights = NA_character_, # NA: the module default ("equal"); "climate": extreme years decide the year-climate slope
                      .annualAreaYearWeights = NA_character_, # NA: the module default ("equal"); "climate": extreme-climate years count more in the annual-area term (spreadFit)
-                     .annualClimateCovariate = NA_character_, # NA: the module default ("CMDsm"); the climate covariate behind annualAreaYearWeights and crpsWeights climateSlope
                      .spreadClimateCurve = NA,        # NA: the module default (FALSE); TRUE: extra softplus curve term per spread climate variable (dataPrepFit)
-                     .ignitionXgb = NA_character_,    # NA: the module defaults (fireSense_ignitionFit xgb*, as hard-coded before 1.2.0.9014); e.g. "xgbMaxDepth=5,xgbLearningRate=0.05,xgbNrounds=1500,xgbEarlyStopping=50" (ignition and escape fits)
-                     .fireCauses = NA_character_,     # NA: the module defaults; e.g. "natural,unknown": fireSenseUtils::fireCauseCodes() groups for the fits (dataPrepFit) and the hindcast's observed fires (fireSense_summary)
                      .phase1Only = FALSE,             # TRUE: build every input and cache, then stop before the fit (a 1-CPU Slurm job)
                      .phase2Only = FALSE,             # TRUE: fit if this ELF has no fit, then stop; neither phase: fit if needed, then predict
                      .workerMemoryGB = NA_real_,      # NA: the fireSenseUtils default per worker; the ELF's mean worker GB, so a run name with no fit record is budgeted as its Slurm request was
@@ -119,12 +93,12 @@ inSim <- SpaDES.project::setupProject(
                                   "PredictiveEcology/burnSummaries@modsForFireSense")),
   # A hindcast holds year Y's vegetation static and draws Y's climate (see fireSenseUtils::hindcastSetup)
   .hc = !is.na(.hindcastYear),
-  .hcSetup = if (.hc) fireSenseUtils::hindcastSetup(.hindcastYear, allSets = .hcAllSets, ignitions = .hcIgnitions),
+  .hcSetup = if (.hc) fireSenseUtils::hindcastSetup(.hindcastYear, allSets = .hcAllSets),
   .fast = !is.na(.replayFrom),
   ## "" (no ledger named): the newest production fit, by name, so the ledger files and output folders say which fit was used
   .spreadFitFileSuffix = if (nzchar(.spreadFitFileSuffix)) .spreadFitFileSuffix else
     fireSenseUtils::newestLedgerSuffix("spread", .fireYears, destinationPath = file.path(.basePath, "inputs")),
-  .hcSuffix = paste0(.spreadFitFileSuffix, if (identical(.hcIgnitions, "observedEscapes")) "_obsEsc", if (identical(.hcYearEffects, "draw")) "_yeDraw", if (!is.na(.fastTag)) paste0("_fast", .fastTag)), # hindcast and score folders: an observedEscapes hindcast is kept apart; an explicit FS_HC_YEAR_EFFECTS=draw too (2026-11-27: _obsEsc holds the fitted-year-effects run)
+  .hcSuffix = paste0(.spreadFitFileSuffix, if (!is.na(.fastTag)) paste0("_fast", .fastTag)), # hindcast and score folders
   .attrib = if (!is.na(.attrib) && !.attrib %in% c("A", "B", "C", "D")) stop(".attrib must be A, B, C or D") else .attrib,
   .attribObserved = .attrib %in% c("A", "B"), # the year's observed fires burn (fireSense_burn ignitionSource "observedPolygons"); C, D simulate them
   .attribHarvest = .attrib %in% c("A", "C"),  # the harvest CanLaD records (historicHarvest, replayed through Biomass_genericDisturbance)
@@ -217,29 +191,14 @@ inSim <- SpaDES.project::setupProject(
       fireSense_spreadFit = c(list(
         doFit = .spreadDoFit,
         cores = .cores,
-        mode = if (!is.na(.spreadProfileAt)) "profile" else strsplit(.spreadFitMode, ",")[[1]]),
+        mode = if (!is.na(.spreadProfileAt)) "profile" else "fit"),
         if (!is.na(.spreadProfileAt)) list(profileAt = as.numeric(strsplit(.spreadProfileAt, ",")[[1]])),
         if (!is.na(.spreadProfileCoefs)) list(profileCoefs = strsplit(.spreadProfileCoefs, ",")[[1]]),
         if (!is.na(.spreadProfileReps)) list(profileReps = as.integer(.spreadProfileReps)),
-        if (!is.na(.spreadLink)) list(spreadLink = .spreadLink),
-        if (!is.na(.spreadLowerAsymptote)) list(lowerAsymptote = as.numeric(.spreadLowerAsymptote)),
-        if (!is.na(.spreadRichardsNu)) list(richardsNu = as.numeric(.spreadRichardsNu)),
-        if (!is.na(.spreadWeighted)) list(weighted = .spreadWeighted),
-        if (!is.na(.spreadGateRefusal)) list(gateRefusal = .spreadGateRefusal),
-        if (!is.na(.spreadReps)) list(objfunFireReps = as.integer(.spreadReps)),
         if (!is.na(.spreadCrpsWeights)) list(crpsWeights = numKV(.spreadCrpsWeights)),
-        if (!is.na(.spreadTests)) list(DEoptimTests = strsplit(.spreadTests, ",")[[1]]),
-        if (!is.na(.spreadInitialPop)) list(initialpop = readRDS(.spreadInitialPop)),
         if (!is.na(.spreadInitialPopMethod)) list(initialPopMethod = .spreadInitialPopMethod),
         if (!is.na(.spreadSdBounds)) list(yearSpreadSDBounds = as.numeric(strsplit(.spreadSdBounds, ",")[[1]])),
-        if (!is.na(.spreadFireSdBounds)) list(fireSpreadSDBounds = as.numeric(strsplit(.spreadFireSdBounds, ",")[[1]])),
-        if (!is.na(.spreadSizeLikDf)) list(sizeLikDf = as.numeric(.spreadSizeLikDf)),
-        if (!is.na(.spreadPowerLawShape)) list(powerLawShape = as.numeric(.spreadPowerLawShape)),
-        if (!is.na(.spreadClimate)) list(spreadClimate = .spreadClimate),
-        if (!is.na(.spreadCoefSigns)) list(coefSigns = .spreadCoefSigns),
         if (!is.na(.annualAreaYearWeights)) list(annualAreaYearWeights = .annualAreaYearWeights),
-        if (!is.na(.annualClimateCovariate)) list(annualClimateCovariate = .annualClimateCovariate),
-        if (!is.na(.spreadPcAtP50)) list(powerLawPcAtP50 = as.logical(.spreadPcAtP50)),
         list(wholeLandscapeSpread = isTRUE(as.logical(.wholeLandscape)))), # always set: spreadFit's default became TRUE (spreadFit#143) while dataPrepFit's stays FALSE; both must agree
       fireSense_dataPrepFit = c(list(
         doFit = .spreadDoFit, # a refit chooses its spread climate variable afresh (fireSense_dataPrepFit#81)
@@ -248,24 +207,15 @@ inSim <- SpaDES.project::setupProject(
         dataYears = seq(1985L, 2020L, 5L), # every SCANFI year
         .useCache = c(".inputObjects", "dataPrepBuild", "prepEscapeFitData", "prepSpreadFitData",
                       "prepIgnitionFitData")),
-        if (!is.na(.fireCauses)) list(fireCauses = strsplit(.fireCauses, ",")[[1]]),
-        if (!is.na(.prepAreaMult)) list(areaMultiplier = as.call(list(as.name("function"), as.pairlist(alist(size = )),
-                                                                      bquote(.(as.numeric(.prepAreaMult)) * fireSenseUtils::multiplier(size)), NULL))),
         list(wholeLandscapeSpreadCovariates = isTRUE(as.logical(.wholeLandscape))),
         if (!is.na(.spreadCovariates)) list(spreadCovariates = .spreadCovariates),
-        if (!is.na(.spreadClimateSplit)) list(spreadClimateSplit = as.logical(.spreadClimateSplit)),
-        if (!is.na(.saveFitTables)) list(saveFitTables = strsplit(.saveFitTables, ",")[[1]]),
         if (!is.na(.spreadClimateCurve)) list(spreadClimateCurve = as.logical(.spreadClimateCurve))),
       Biomass_core = c(list(),
-        if (!is.na(.cohortRemoveSuppressed)) list(cohortRemoveSuppressed = as.numeric(strsplit(.cohortRemoveSuppressed, ",")[[1]])),
-        if (!is.na(.cohortSquash)) list(cohortSquash = as.numeric(strsplit(.cohortSquash, ",")[[1]])),
         if (!is.na(.cohortEstablishmentLimit)) list(cohortEstablishmentLimit = as.numeric(strsplit(.cohortEstablishmentLimit, ",")[[1]]))),
       Biomass_speciesFactorial = list(.plots = NULL),
       Biomass_speciesParameters = list(standAgesForFitting = c(0, 100), balanceGrowth = TRUE),
       fireSense_ignitionFit = c(list(.useCache = TRUE, doFit = if (is.na(.spreadProfileAt)) .ignitionDoFit else NA), # a profile job fits nothing: its ignition fit is the ledger's
-        if (!is.na(.ignitionXgb)) numKV(.ignitionXgb),
         if (!is.na(.ignitionSpatialField)) list(spatialField = .ignitionSpatialField),
-        if (!is.na(.ignitionYearClimate)) list(ignitionYearClimate = if (identical(.ignitionYearClimate, "none")) NA_character_ else .ignitionYearClimate),
         if (!is.na(.escapeYearClimate)) list(escapeYearClimate = .escapeYearClimate),
         if (!is.na(.yearClimateShape)) list(yearClimateShape = .yearClimateShape),
         if (!is.na(.yearClimateWeights)) list(yearClimateWeights = .yearClimateWeights)),
@@ -289,8 +239,6 @@ inSim <- SpaDES.project::setupProject(
       pageTitle = "Hindcast validation, GPSC fits",
       pageSubtitle = paste0("Spread fits ", sub("^_", "", .spreadFitFileSuffix), " &middot; hindcasts ",
                             paste(range(.scoreYears), collapse = "&ndash;"), ", ", length(.scoreYears), " years, 20 runs per ELF"))),
-    if (.hc && !is.na(.fireCauses)) list(fireSense_summary = list(fireCauses = strsplit(.fireCauses, ",")[[1]])),
-    if (.hc && !is.na(.hcYearEffects)) list(fireSense_burn = list(yearEffects = .hcYearEffects)),
     ## the disturbance ages: .globals, so it reaches fireSense_dataPrepFit in hindcasts too, where Biomass_borealDataPrep is
     ## not loaded (its parameters are then dropped); dataPrepFit#121 stops if the two modules disagree
     if (!is.na(.ageDisturbanceSources)) list(.globals = list(ageDisturbanceSources = .ageDisturbanceSources)),
