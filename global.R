@@ -36,7 +36,6 @@ inSim <- SpaDES.project::setupProject(
                                                       # read the ledger (missing or empty: the latest production fits, fireSenseUtils::readFitLedger);
                                                       # NA: fit only if no ledger fit; TRUE: always refit. expt.R's fit steps set it (FS_RF_DOFIT*)
                      .ignitionDoFit = FALSE,          # the ignition and escape fits (fireSense_ignitionFit), as .spreadDoFit
-                     .heldOutFold = NA_integer_,      # 1 or 2 fits only that fold
                      .spreadProfileAt = NA_character_, # NA: off; e.g. "-20,-10,0,10,20": the job fits nothing and profiles the ledger's spread fit at these values (fireSense_spreadFit mode "profile")
                      .spreadProfileCoefs = NA_character_, # with .spreadProfileAt: NA every covariate coefficient; "fuel" the fuel biomass ones; or names, comma-separated
                      .spreadProfileReps = NA_character_, # with .spreadProfileAt: evaluations per profile point; NA: the module default profileReps
@@ -179,7 +178,6 @@ inSim <- SpaDES.project::setupProject(
         spreadFitFilename = fireSenseUtils::spreadFitFilenameFor(.fireYears, .spreadFitFileSuffix),
         ignitionFitFilename = fireSenseUtils::ignitionFitFilenameFor(.fireYears, .spreadFitFileSuffix),
         .studyAreaName = .ELFind,
-        heldOutFold = .heldOutFold,
         .runName = runName,
         .plotInterval = 100,
         .plots = "png",
